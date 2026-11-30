@@ -1,0 +1,83 @@
+name: sogo
+
+x-api: &api
+  build:
+    context: ./api
+    args:
+      UID: ${UID:-1000}
+      GID: ${GID:-1000}
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    DATABASE_URL: postgres://sogo:sogo@db:5432/sogo_development
+    REDIS_URL: redis://redis:6379/0
+    CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+  entrypoint: ["bin/docker-entrypoint"]
+  volumes:
+    - ./api:/app
+    - bundle:/usr/local/bundle
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: sogo
+      POSTGRES_PASSWORD: sogo
+      POSTGRES_DB: sogo_development
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "${DB_PORT:-5433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sogo"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    <<: *api
+    command: bash -c "bin/rails db:prepare && bin/rails server -b 0.0.0.0 -p 3000"
+    ports:
+      - "${API_PORT:-3000}:3000"
+
+  sidekiq:
+    <<: *api
+    command: bundle exec sidekiq
+    depends_on:
+      api:
+        condition: service_started
+
+  web:
+    build:
+      context: ./web
+      args:
+        UID: ${UID:-1000}
+        GID: ${GID:-1000}
+    environment:
+      VITE_API_URL: ${VITE_API_URL:-http://localhost:3000}
+    volumes:
+      - ./web:/app
+      - node_modules:/app/node_modules
+    ports:
+      - "${WEB_PORT:-5173}:5173"
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
+  bundle:
+  node_modules:

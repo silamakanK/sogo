@@ -1,0 +1,14 @@
+/.bundle
+/log/*
+/tmp/*
+!/log/.keep
+!/tmp/.keep
+/tmp/pids/*
+!/tmp/pids/.keep
+/storage/*
+/config/master.key
+/config/credentials.yml.enc
+/coverage
+.env
+.env.*
+!.env.example

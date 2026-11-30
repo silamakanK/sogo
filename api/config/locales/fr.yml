@@ -1,0 +1,60 @@
+fr:
+  activerecord:
+    models:
+      user: Utilisateur
+      product: Produit
+      bag_format: Format de sac
+      order: Commande
+      order_item: Ligne de commande
+      settlement: Solde
+    attributes:
+      user:
+        name: Nom
+        email: E-mail
+        phone: Téléphone
+        password: Mot de passe
+        client_type: Type de client
+        address: Adresse
+      order:
+        delivery_address: Adresse de livraison
+        status: Statut
+      bag_format:
+        weight_kg: Poids
+        price_cents: Prix
+        stock_quantity: Stock
+        alert_threshold: Seuil d'alerte
+      product:
+        name: Nom
+        unit_price_cents: Prix unitaire
+    errors:
+      messages:
+        must_be_stock: doit être un produit vendu au sac
+        must_be_restaurant: doit être un restaurant
+  errors:
+    format: "%{attribute} %{message}"
+    messages:
+      accepted: doit être accepté(e)
+      blank: doit être rempli(e)
+      present: doit être vide
+      confirmation: ne concorde pas avec %{attribute}
+      empty: doit être rempli(e)
+      equal_to: doit être égal à %{count}
+      exclusion: n'est pas disponible
+      greater_than: doit être supérieur à %{count}
+      greater_than_or_equal_to: doit être supérieur ou égal à %{count}
+      in: doit être dans l'intervalle %{count}
+      inclusion: n'est pas inclus(e) dans la liste
+      invalid: n'est pas valide
+      less_than: doit être inférieur à %{count}
+      less_than_or_equal_to: doit être inférieur ou égal à %{count}
+      not_a_number: n'est pas un nombre
+      not_an_integer: doit être un nombre entier
+      other_than: doit être différent de %{count}
+      required: doit exister
+      taken: est déjà utilisé(e)
+      too_long:
+        one: est trop long (pas plus d'un caractère)
+        other: est trop long (pas plus de %{count} caractères)
+      too_short:
+        one: est trop court (au moins un caractère)
+        other: est trop court (au moins %{count} caractères)
