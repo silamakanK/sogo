@@ -2,6 +2,7 @@ class ApplicationController < ActionController::API
   include Pundit::Authorization
 
   before_action :authenticate_user!
+  after_action :verify_authorized
 
   rescue_from ActiveRecord::RecordNotFound, with: :render_not_found
   rescue_from ActionController::ParameterMissing, with: :render_bad_request

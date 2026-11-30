@@ -1,7 +1,22 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
+import { AccountPage } from '../features/account/AccountPage'
 import { LoginPage } from '../features/auth/LoginPage'
 import { SignupPage } from '../features/auth/SignupPage'
-import { HomePlaceholder } from '../pages/HomePlaceholder'
+import { CartPage } from '../features/cart/CartPage'
+import { CatalogPage } from '../features/catalog/CatalogPage'
+import { ClientChatPage } from '../features/chat/ClientChatPage'
+import { OrdersPage } from '../features/orders/OrdersPage'
+import { ClientLayout } from '../layouts/ClientLayout'
+import { ArrivalPage } from '../features/butcher/ArrivalPage'
+import { CustomersPage } from '../features/butcher/CustomersPage'
+import { ButcherChatPage, ButcherMessagesPage } from '../features/butcher/MessagesPage'
+import { MoneyPage } from '../features/butcher/MoneyPage'
+import { ProductsPage } from '../features/butcher/ProductsPage'
+import { RoutePage } from '../features/butcher/RoutePage'
+import { ButcherOrdersPage } from '../features/butcher/OrdersPage'
+import { StockPage } from '../features/butcher/StockPage'
+import { TodayPage } from '../features/butcher/TodayPage'
+import { ButcherLayout } from '../layouts/ButcherLayout'
 import { GuestOnly, RequireRole } from './guards'
 
 export function AppRoutes() {
@@ -9,8 +24,25 @@ export function AppRoutes() {
     <Routes>
       <Route path="/connexion" element={<GuestOnly><LoginPage /></GuestOnly>} />
       <Route path="/inscription" element={<GuestOnly><SignupPage /></GuestOnly>} />
-      <Route path="/" element={<RequireRole role="client"><HomePlaceholder space="client" /></RequireRole>} />
-      <Route path="/boucher" element={<RequireRole role="butcher"><HomePlaceholder space="butcher" /></RequireRole>} />
+      <Route element={<RequireRole role="client"><ClientLayout /></RequireRole>}>
+        <Route index element={<CatalogPage />} />
+        <Route path="panier" element={<CartPage />} />
+        <Route path="commandes" element={<OrdersPage />} />
+        <Route path="messages" element={<ClientChatPage />} />
+        <Route path="compte" element={<AccountPage />} />
+      </Route>
+      <Route path="/boucher" element={<RequireRole role="butcher"><ButcherLayout /></RequireRole>}>
+        <Route index element={<TodayPage />} />
+        <Route path="commandes" element={<ButcherOrdersPage />} />
+        <Route path="stock" element={<StockPage />} />
+        <Route path="stock/arrivage" element={<ArrivalPage />} />
+        <Route path="tournee" element={<RoutePage />} />
+        <Route path="argent" element={<MoneyPage />} />
+        <Route path="produits" element={<ProductsPage />} />
+        <Route path="clients" element={<CustomersPage />} />
+        <Route path="messages" element={<ButcherMessagesPage />} />
+      </Route>
+      <Route path="/boucher/messages/:id" element={<RequireRole role="butcher"><ButcherChatPage /></RequireRole>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

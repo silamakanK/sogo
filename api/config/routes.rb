@@ -8,6 +8,34 @@ Rails.application.routes.draw do
         post :login
         get :me
       end
+
+      resources :products, only: :index
+      resources :orders, only: %i[index show create] do
+        post :reorder, on: :member
+      end
+
+      resources :conversations, only: %i[index create] do
+        resources :messages, only: %i[index create]
+      end
+
+      namespace :me do
+        resource :balance, only: :show
+      end
+
+      namespace :butcher do
+        resource :today, only: :show, controller: :today
+        resources :orders, only: %i[index show] do
+          patch :transition, on: :member
+        end
+        resources :products, only: %i[index create update]
+        resources :bag_formats, only: :update
+        resources :customers, only: %i[index create update]
+        resources :stock_movements, only: :create
+        resources :settlements, only: :index do
+          patch :pay, on: :member
+        end
+        resource :delivery_route, only: :show
+      end
     end
   end
 end

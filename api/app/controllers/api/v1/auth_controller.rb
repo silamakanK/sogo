@@ -2,6 +2,7 @@ module Api
   module V1
     class AuthController < ApplicationController
       skip_before_action :authenticate_user!, only: %i[signup login]
+      skip_after_action :verify_authorized
 
       # POST /api/v1/auth/signup
       def signup

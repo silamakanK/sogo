@@ -46,6 +46,9 @@ module Sogo
     config.i18n.available_locales = %i[fr en]
     config.active_job.queue_adapter = :sidekiq
 
+    config.action_cable.mount_path = "/cable"
+    config.action_cable.allowed_request_origins = ENV.fetch("CORS_ORIGINS", "http://localhost:5173").split(",")
+
     config.generators do |g|
       g.test_framework :rspec
       g.factory_bot dir: "spec/factories"

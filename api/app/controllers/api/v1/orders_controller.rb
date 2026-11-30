@@ -1,0 +1,53 @@
+module Api
+  module V1
+    class OrdersController < ApplicationController
+      # GET /api/v1/orders
+      def index
+        authorize Order
+        orders = policy_scope(Order).includes(order_items: %i[product bag_format]).recent.limit(100)
+        render json: { orders: OrderSerializer.new(orders).to_h }
+      end
+
+      # GET /api/v1/orders/:id
+      def show
+        order = policy_scope(Order).find(params[:id])
+        authorize order
+        render json: { order: OrderSerializer.new(order).to_h }
+      end
+
+      # POST /api/v1/orders
+      def create
+        authorize Order
+        result = Orders::Create.call(user: current_user, **order_params)
+        render_result(result)
+      end
+
+      # POST /api/v1/orders/:id/reorder
+      def reorder
+        order = policy_scope(Order).find(params[:id])
+        authorize order
+        render_result(Orders::Reorder.call(order: order, requested_for: params[:requested_for]))
+      end
+
+      private
+
+      def order_params
+        permitted = params.require(:order).permit(:fulfillment, :delivery_address, :requested_for, :note,
+                                                  items: %i[bag_format_id product_id quantity])
+        {
+          items: permitted[:items] || [],
+          fulfillment: permitted[:fulfillment],
+          delivery_address: permitted[:delivery_address],
+          requested_for: permitted[:requested_for],
+          note: permitted[:note]
+        }
+      end
+
+      def render_result(result)
+        return render_error(:unprocessable_content, result.error) unless result.success?
+
+        render json: { orders: OrderSerializer.new(result.orders).to_h }, status: :created
+      end
+    end
+  end
+end

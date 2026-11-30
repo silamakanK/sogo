@@ -2,7 +2,7 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppRoutes } from '../../routes/AppRoutes'
-import { jsonResponse, renderWithProviders } from '../../test/render'
+import { jsonResponse, mockApi, renderWithProviders } from '../../test/render'
 
 const butcher = {
   id: 1, name: 'Moussa Diallo', email: null, phone: '0600000000',
@@ -26,7 +26,13 @@ describe('LoginPage', () => {
   })
 
   it('logs the butcher in and opens the butcher space', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ token: 'jwt-123', user: butcher }))
+    const fetchMock = mockApi({
+      'POST /auth/login': () => jsonResponse({ token: 'jwt-123', user: butcher }),
+      'GET /butcher/today': {
+        to_prepare: { count: 0, new_count: 0 }, to_deliver: { count: 0, pickup_count: 0 },
+        to_collect: { count: 0, amount_cents: 0 }, alerts: [],
+      },
+    })
     vi.stubGlobal('fetch', fetchMock)
     renderWithProviders(<AppRoutes />, { route: '/connexion' })
 
@@ -34,11 +40,11 @@ describe('LoginPage', () => {
     await userEvent.type(screen.getByLabelText('Mot de passe'), 'sogo1234')
     await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }))
 
-    expect(await screen.findByText(/Votre espace boucher arrive bientôt/)).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: "Aujourd'hui" })).toBeInTheDocument()
     expect(localStorage.getItem('sogo.token')).toBe('jwt-123')
     const [url, init] = fetchMock.mock.calls[0]
-    expect(url).toMatch(/\/api\/v1\/auth\/login$/)
-    expect(JSON.parse(init.body)).toEqual({ login: '06 00 00 00 00', password: 'sogo1234' })
+    expect(String(url)).toMatch(/\/api\/v1\/auth\/login$/)
+    expect(JSON.parse(String(init?.body))).toEqual({ login: '06 00 00 00 00', password: 'sogo1234' })
   })
 
   it('shows the server error on wrong credentials', async () => {
@@ -91,7 +97,10 @@ describe('SignupPage', () => {
   })
 
   it('creates the account and opens the client space', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ token: 'jwt-456', user: restaurant }, 201))
+    const fetchMock = mockApi({
+      'POST /auth/signup': () => jsonResponse({ token: 'jwt-456', user: restaurant }, 201),
+      'GET /products': { products: [] },
+    })
     vi.stubGlobal('fetch', fetchMock)
     renderWithProviders(<AppRoutes />, { route: '/inscription' })
 
@@ -101,8 +110,9 @@ describe('SignupPage', () => {
     await userEvent.type(screen.getByLabelText('Mot de passe'), 'motdepasse')
     await userEvent.click(screen.getByRole('button', { name: 'Créer mon compte' }))
 
-    expect(await screen.findByText(/Le catalogue arrive bientôt/)).toBeInTheDocument()
-    const body = JSON.parse(fetchMock.mock.calls[0][1].body)
+    expect(await screen.findByText('Le Petit Zinc')).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Navigation principale' })).toBeInTheDocument()
+    const body = JSON.parse(String(fetchMock.mock.calls[0][1]?.body))
     expect(body.user).toMatchObject({ client_type: 'restaurant', name: 'Le Petit Zinc', address: '8 rue Oberkampf' })
     expect(body.user.email).toBeUndefined()
   })
@@ -116,9 +126,9 @@ describe('route guards', () => {
 
   it('restores the session from a stored token', async () => {
     localStorage.setItem('sogo.token', 'jwt-123')
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ user: restaurant })))
+    vi.stubGlobal('fetch', mockApi({ 'GET /auth/me': { user: restaurant }, 'GET /products': { products: [] } }))
     renderWithProviders(<AppRoutes />, { route: '/boucher' })
-    await waitFor(() => expect(screen.getByText(/Le catalogue arrive bientôt/)).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('Le Petit Zinc')).toBeInTheDocument())
   })
 
   it('drops an invalid stored token', async () => {

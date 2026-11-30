@@ -1,0 +1,6 @@
+# sidekiq-cron jobs (times in Europe/Paris).
+settlement_reminder:
+  cron: "0 8 * * 6 Europe/Paris"
+  class: "SettlementReminderJob"
+  queue: default
+  description: "Samedi 8 h : rappel des soldes restaurants à encaisser"

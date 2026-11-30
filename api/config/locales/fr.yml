@@ -28,6 +28,10 @@ fr:
         unit_price_cents: Prix unitaire
     errors:
       messages:
+        record_invalid: "La validation a échoué : %{errors}"
+        restrict_dependent_destroy:
+          has_one: "Vous ne pouvez pas supprimer l'enregistrement car un(e) %{record} dépendant(e) existe"
+          has_many: "Vous ne pouvez pas supprimer l'enregistrement parce que les %{record} dépendants existent"
         must_be_stock: doit être un produit vendu au sac
         must_be_restaurant: doit être un restaurant
   errors:

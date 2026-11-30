@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { tokenStore } from '../../api/client'
+import { disconnectCable } from '../../lib/cable'
 import type { Session, User } from '../../api/types'
 import { authApi } from './api'
 import { AuthContext } from './AuthContext'
@@ -35,6 +36,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   const signOut = useCallback(() => {
+    disconnectCable()
     tokenStore.clear()
     queryClient.clear()
     setToken(null)
