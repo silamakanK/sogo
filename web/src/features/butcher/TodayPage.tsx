@@ -3,7 +3,9 @@ import { AlertIcon } from '../../components/icons/Alert'
 import { FormError } from '../../components/FormError'
 import { ButcherPage } from '../../layouts/ButcherLayout'
 import { formatCents } from '../../lib/money'
+import { WhatsappToggle } from '../account/WhatsappToggle'
 import { useToday } from './api'
+import { VoiceAssistant } from './VoiceAssistant'
 
 const longDate = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
 
@@ -88,6 +90,9 @@ export function TodayPage() {
           <span className="text-lg font-semibold">{alert.message}</span>
         </Link>
       ))}
+
+      <VoiceAssistant />
+      <WhatsappToggle label="Nouvelles commandes et alertes sur WhatsApp" large />
     </ButcherPage>
   )
 }

@@ -1,0 +1,123 @@
+require "base64"
+require "net/http"
+
+module Voice
+  # Turns the butcher's request (typed text or a recording) into one structured
+  # action with Google Gemini, in a single call: Gemini listens to the audio itself,
+  # so no separate speech-to-text service is needed. The output is constrained by a
+  # JSON schema; Voice::Action then checks it against the database before anything
+  # is shown or executed.
+  class Interpreter
+    ACTIONS = %w[add_stock set_stock update_price order_transition pay_settlement unknown].freeze
+    MAX_AUDIO_BYTES = 10.megabytes
+    BUSY = "Sogo est occupé, réessayez dans un instant".freeze
+
+    class Error < StandardError; end
+
+    def self.configured? = ENV["GEMINI_API_KEY"].present?
+    def self.model = ENV["GEMINI_MODEL"].presence || "gemini-2.5-flash"
+
+    # Returns the action hash, plus "transcript" (what Gemini heard, for audio).
+    def self.call(text: nil, audio: nil) = new.call(text: text, audio: audio)
+
+    def call(text: nil, audio: nil)
+      raise Error, "L'assistant n'est pas configuré (GEMINI_API_KEY)" unless self.class.configured?
+      raise Error, "Enregistrement trop long" if audio && audio.size > MAX_AUDIO_BYTES
+
+      response = post(request_body(text, audio))
+      case response
+      when Net::HTTPSuccess then parse(JSON.parse(response.body))
+      when Net::HTTPTooManyRequests, Net::HTTPServiceUnavailable then raise Error, BUSY
+      else
+        Rails.logger.warn("[Voice::Interpreter] Gemini #{response.code}: #{response.body.to_s.truncate(300)}")
+        raise Error, "Sogo ne répond pas, réessayez"
+      end
+    rescue JSON::ParserError
+      raise Error, "Réponse illisible de l'assistant"
+    rescue SocketError, Timeout::Error, Errno::ECONNREFUSED, OpenSSL::SSL::SSLError
+      raise Error, BUSY
+    end
+
+    private
+
+    def endpoint = URI("https://generativelanguage.googleapis.com/v1beta/models/#{self.class.model}:generateContent")
+
+    def post(body)
+      uri = endpoint
+      request = Net::HTTP::Post.new(uri)
+      request["x-goog-api-key"] = ENV.fetch("GEMINI_API_KEY")
+      request["Content-Type"] = "application/json"
+      request.body = body.to_json
+      Net::HTTP.start(uri.host, uri.port, use_ssl: true, open_timeout: 5, read_timeout: 60) { |http| http.request(request) }
+    end
+
+    def request_body(text, audio)
+      parts = [ { text: Context.build } ]
+      if audio
+        parts << { text: "Écoute l'enregistrement du boucher ci-joint." }
+        parts << { inline_data: { mime_type: audio_mime_type(audio), data: Base64.strict_encode64(audio.read) } }
+      else
+        parts << { text: "Phrase du boucher : « #{text} »" }
+      end
+      {
+        system_instruction: { parts: [ { text: SYSTEM_PROMPT } ] },
+        contents: [ { role: "user", parts: parts } ],
+        generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMA, temperature: 0, maxOutputTokens: 4096 }
+      }
+    end
+
+    # Browsers send e.g. "audio/webm;codecs=opus"; Gemini wants the bare type.
+    def audio_mime_type(audio) = audio.content_type.to_s.split(";").first.presence || "audio/webm"
+
+    def parse(payload)
+      return not_understood if payload.dig("promptFeedback", "blockReason")
+
+      candidate = payload.dig("candidates", 0) || {}
+      return not_understood if %w[SAFETY PROHIBITED_CONTENT BLOCKLIST RECITATION].include?(candidate["finishReason"])
+      raise Error, "Réponse incomplète de l'assistant" if candidate["finishReason"] == "MAX_TOKENS"
+
+      text = Array(candidate.dig("content", "parts")).reject { |part| part["thought"] }.filter_map { |part| part["text"] }.join
+      raise Error, "Réponse vide de l'assistant" if text.blank?
+
+      JSON.parse(text)
+    end
+
+    def not_understood = { "action" => "unknown", "explanation" => "Je ne peux pas traiter cette demande." }
+
+    nullable = ->(type, **extra) { { type: type, nullable: true, **extra } }
+
+    SCHEMA = {
+      type: "OBJECT",
+      required: %w[transcript action bag_format_id product_id quantity price_euros order_id event customer_id explanation],
+      propertyOrdering: %w[transcript action bag_format_id product_id quantity price_euros order_id event customer_id explanation],
+      properties: {
+        transcript: { type: "STRING", description: "Ce que le boucher a dit, mot pour mot." },
+        action: { type: "STRING", enum: ACTIONS },
+        bag_format_id: nullable.call("INTEGER"),
+        product_id: nullable.call("INTEGER"),
+        quantity: nullable.call("INTEGER"),
+        price_euros: nullable.call("NUMBER"),
+        order_id: nullable.call("INTEGER"),
+        event: nullable.call("STRING", enum: Orders::Transition::EVENTS.keys),
+        customer_id: nullable.call("INTEGER"),
+        explanation: { type: "STRING" }
+      }
+    }.freeze
+
+    SYSTEM_PROMPT = <<~PROMPT.freeze
+      Tu es Sogo, l'assistant d'un boucher qui vend de la viande en sacs de 5, 10 ou 20 kg à des restaurants et à des particuliers, ainsi que des agneaux et moutons entiers sur commande. Le boucher te parle à voix haute dans sa boutique (ou t'écrit) ; il peut faire des fautes ou dire les chiffres en lettres.
+
+      Dans transcript, recopie ce que le boucher a dit, mot pour mot.
+
+      Choisis UNE action parmi :
+      - add_stock : il a reçu des sacs. bag_format_id + quantity (nombre de sacs reçus).
+      - set_stock : il a recompté et donne le vrai nombre de sacs. bag_format_id + quantity (nombre total compté).
+      - update_price : nouveau prix en euros. bag_format_id pour un sac, ou product_id pour une bête entière, + price_euros.
+      - order_transition : faire avancer une commande. order_id + event (validate = valider, refuse = refuser, order_from_supplier = commandée au fournisseur, receive = reçue du fournisseur, mark_ready = prête, deliver = livrée, pick_up = retirée en boutique, cancel = annuler).
+      - pay_settlement : un restaurant a payé son solde. customer_id.
+      - unknown : la demande ne correspond à aucune action, est ambiguë (plusieurs produits ou commandes possibles, format non précisé), demande plusieurs actions à la fois, ou l'enregistrement est inaudible.
+
+      Utilise uniquement les identifiants présents dans les données fournies. N'invente jamais un identifiant ni une quantité. Mets null dans les champs qui ne servent pas à l'action choisie. Dans explanation, écris une phrase courte en français : ce que tu as compris, ou pour unknown, ce qu'il manque pour comprendre.
+    PROMPT
+  end
+end

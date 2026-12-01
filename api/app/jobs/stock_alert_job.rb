@@ -6,6 +6,8 @@ class StockAlertJob < ApplicationJob
     format = BagFormat.includes(:product).find_by(id: bag_format_id)
     return unless format&.below_threshold?
 
-    ButcherChannel.notify("stock_alert", alert: StockAlertSerializer.new(format).to_h)
+    alert = StockAlertSerializer.new(format).to_h
+    ButcherChannel.notify("stock_alert", alert: alert)
+    Whatsapp::Notify.stock_alert(alert["message"] || alert[:message])
   end
 end

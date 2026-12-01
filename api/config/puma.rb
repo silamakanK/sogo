@@ -36,3 +36,16 @@ plugin :tmp_restart
 # Specify the PID file. Defaults to tmp/pids/server.pid in development.
 # In other environments, only set the PID file if requested.
 pidfile ENV["PIDFILE"] if ENV["PIDFILE"]
+
+# Render's free plan has no background workers: SIDEKIQ_EMBEDDED=true runs Sidekiq
+# (stock alerts, WhatsApp, Saturday reminder) inside this web process instead.
+if ENV["SIDEKIQ_EMBEDDED"] == "true"
+  sidekiq = nil
+  after_booted do
+    sidekiq = Sidekiq.configure_embed do |config|
+      config.concurrency = Integer(ENV.fetch("SIDEKIQ_CONCURRENCY", 2))
+    end
+    sidekiq.run
+  end
+  after_stopped { sidekiq&.stop }
+end

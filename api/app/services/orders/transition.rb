@@ -62,6 +62,7 @@ module Orders
       ButcherChannel.notify("order_updated", order_id: @order.id, status: @order.status)
       OrdersChannel.notify(@order.user, "order_updated", order_id: @order.id, status: @order.status,
                                                          message: "Commande n° #{@order.id} : #{@order.status_label}")
+      Whatsapp::Notify.order_status(@order)
       Result.new(order: @order)
     rescue Error => e
       @order.reload

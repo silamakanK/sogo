@@ -1,6 +1,9 @@
 Rails.application.routes.draw do
   get "up" => "rails/health#show", as: :rails_health_check
 
+  get "webhooks/whatsapp", to: "webhooks/whatsapp#verify"
+  post "webhooks/whatsapp", to: "webhooks/whatsapp#receive"
+
   namespace :api do
     namespace :v1 do
       scope :auth, controller: :auth, as: :auth do
@@ -21,6 +24,7 @@ Rails.application.routes.draw do
       namespace :me do
         resource :balance, only: :show
       end
+      patch "me", to: "me/profiles#update"
 
       namespace :butcher do
         resource :today, only: :show, controller: :today
@@ -35,6 +39,12 @@ Rails.application.routes.draw do
           patch :pay, on: :member
         end
         resource :delivery_route, only: :show
+        resources :voice_commands, only: :create do
+          member do
+            post :confirm
+            post :cancel
+          end
+        end
       end
     end
   end

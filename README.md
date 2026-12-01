@@ -5,7 +5,7 @@ Application de commande et de gestion de stock pour une boucherie qui vend **au 
 - **Clients** (restaurants, particuliers) : catalogue, panier, livraison ou retrait, suivi de commande en direct, chat avec le boucher.
 - **Boucher** (seul, interface très simple) : commandes du jour, stock et arrivages, tournée de livraison, encaissements hebdomadaires des restaurants, catalogue et prix.
 
-> État : **sprint 4**. Espace client (catalogue, panier, commandes et statuts en direct, solde de la semaine, chat) et espace boucher (Aujourd'hui, commandes, stock et arrivages, tournée, argent, produits et prix, clients, messages, alertes en direct).
+> État : **sprint 5**. Assistant vocal « Parler à Sogo » et WhatsApp en plus du sprint 4. Espace client (catalogue, panier, commandes et statuts en direct, solde de la semaine, chat) et espace boucher (Aujourd'hui, commandes, stock et arrivages, tournée, argent, produits et prix, clients, messages, alertes en direct).
 
 ![Écran de connexion](docs/screenshots/connexion.png)
 
@@ -103,6 +103,9 @@ sogo/
 | GET | `/api/v1/me/balance` | Restaurant : solde de la semaine et relevé |
 | GET, POST | `/api/v1/conversations` | Client : son fil avec le boucher · boucher : tous les fils, ouvrir un fil |
 | GET, POST | `/api/v1/conversations/:id/messages` | Participants (la lecture marque les messages comme lus) |
+| POST | `/api/v1/butcher/voice_commands` · `/:id/confirm` · `/:id/cancel` | Boucher : assistant vocal |
+| PATCH | `/api/v1/me` | Connecté : `whatsapp_opt_in`, adresse |
+| GET, POST | `/webhooks/whatsapp` | Meta (vérification + messages entrants signés) |
 | WS | `/cable?token=<JWT>` → `ButcherChannel` | Boucher : `new_order`, `order_updated`, `stock_alert`, `new_message`, `settlement_reminder` |
 | WS | `OrdersChannel` | Client : `order_updated` (statut en direct), `new_message` |
 | WS | `ConversationChannel` (`conversation_id`) | Participants : messages du chat en direct |
@@ -122,9 +125,90 @@ La logique est dans `Orders::Create`, `Orders::Transition`, `Orders::Reorder`, `
 
 Quand une validation ou une correction fait passer un format **sous** son seuil, `StockAlertJob` est mis en file Sidekiq après le commit. Le job pousse l'alerte sur `ButcherChannel`, et l'écran du boucher affiche un bandeau rouge et se rafraîchit. L'alerte n'est envoyée qu'au franchissement du seuil, pas à chaque vente suivante. L'écran Aujourd'hui liste en permanence les formats sous le seuil.
 
+### Assistant vocal « Parler à Sogo »
+
+`POST /api/v1/butcher/voice_commands` (fichier `audio` ou champ `text`) puis `POST .../:id/confirm` ou `.../:id/cancel`.
+
+1. **Écoute et interprétation en un seul appel** : Google Gemini (`GEMINI_API_KEY`, modèle `gemini-2.5-flash` par défaut, modifiable avec `GEMINI_MODEL`) reçoit l'enregistrement, ou la phrase tapée, avec l'état de la boutique (catalogue, commandes en cours, soldes). Il renvoie ce qu'il a entendu et **une** action en JSON, contrainte par un schéma : `add_stock`, `set_stock`, `update_price`, `order_transition`, `pay_settlement` ou `unknown`. La clé est gratuite sur [Google AI Studio](https://aistudio.google.com/apikey), dans la limite de l'offre gratuite. Quand le quota est atteint, Sogo répond « occupé, réessayez ».
+2. **Sans micro** : le boucher peut écrire sa demande.
+3. **Validation** : `Voice::Action` vérifie chaque identifiant et chaque quantité en base, puis rédige la phrase de confirmation (« Ajouter 10 sacs de Côtes d'agneau 10 kg au stock (3 → 13) »).
+4. **Confirmation** : rien n'est exécuté avant que le boucher touche « Confirmer ». Les vérifications sont refaites à ce moment-là, puis l'action passe par les services habituels (stock, prix, transitions, encaissement). Chaque demande est tracée dans `voice_commands`.
+
+### WhatsApp (Cloud API de Meta)
+
+- **Opt-in obligatoire** : case à l'inscription, interrupteur dans « Mon compte » (client) et sur l'écran Aujourd'hui (boucher).
+- **Client** : un message quand sa commande est validée, refusée, commandée au fournisseur, prête ou annulée.
+- **Boucher** : nouvelles commandes et alertes de stock.
+- **Webhook** `GET/POST /webhooks/whatsapp` (signature `X-Hub-Signature-256` vérifiée) : un message WhatsApp d'un client connu arrive dans son fil de discussion Sogo.
+- Les envois passent par `WhatsappNotificationJob` (Sidekiq, 5 tentatives).
+
+Modèles à faire approuver dans Meta Business Manager (langue `fr`, catégorie « Utilitaire ») :
+
+| Nom | Texte |
+| --- | --- |
+| `sogo_statut_commande` | Bonjour {{1}}, votre commande n° {{2}} est {{3}}. |
+| `sogo_nouvelle_commande` | Nouvelle commande n° {{1}} de {{2}} ({{3}}). |
+| `sogo_alerte_stock` | Alerte stock : {{1}}. |
+
+Sans clés (`.env`), l'application fonctionne normalement : le bouton vocal indique qu'il n'est pas configuré et aucun message WhatsApp ne part.
+
 ### Tâche hebdomadaire
 
 `SettlementReminderJob` tourne le **samedi à 8 h (Europe/Paris)** via sidekiq-cron (`api/config/schedule.yml`). Il rappelle au boucher le total à encaisser auprès des restaurants. Un restaurant livré après « Encaissé » repart sur le solde de la semaine suivante.
+
+## Mise en ligne (Vercel + Render + Neon)
+
+| Élément | Hébergeur | Fichier |
+|---|---|---|
+| Application React | Vercel | `web/vercel.json` |
+| API Rails, temps réel et Sidekiq | Render (Web Service Docker) | `render.yaml`, `api/Dockerfile.production`, `api/bin/start` |
+| Redis | Render Key Value | `render.yaml` |
+| PostgreSQL | Neon | — |
+
+Tout fonctionne avec les offres gratuites, avec deux limites :
+- **Sidekiq tourne dans le processus de l'API** (`SIDEKIQ_EMBEDDED=true`), car un service séparé est payant chez Render.
+- **L'API gratuite s'endort après environ 15 minutes sans visite.** La première requête met alors à peu près une minute, et le rappel du samedi ne part pas si l'API dort. Pour une vraie utilisation, passe le service en offre payante : il suffit de changer `plan: free`, aucune modification de code n'est nécessaire.
+
+### 1. Pousser le code sur GitHub
+
+Render et Vercel déploient depuis la branche `main`.
+
+### 2. Créer la base PostgreSQL sur Neon
+
+1. Sur https://neon.tech, crée un projet dans la région **Europe (Frankfurt)**.
+2. Copie la chaîne de connexion. Elle ressemble à `postgresql://user:motdepasse@ep-xxx.eu-central-1.aws.neon.tech/neondb?sslmode=require`.
+
+### 3. Créer l'API sur Render
+
+1. Sur https://render.com, ouvre **New → Blueprint** et choisis le dépôt. Render lit `render.yaml` et crée `sogo-api` et `sogo-redis`.
+2. Render demande les valeurs marquées `sync: false` :
+
+| Variable | Valeur |
+|---|---|
+| `DATABASE_URL` | La chaîne de connexion Neon |
+| `CORS_ORIGINS` | L'adresse Vercel, par exemple `https://sogo.vercel.app`. Tu peux la remplir après l'étape 4. |
+| `BUTCHER_NAME`, `BUTCHER_PHONE`, `BUTCHER_PASSWORD` | Le compte du boucher, créé au premier démarrage s'il n'existe pas encore. Choisis un vrai mot de passe. |
+| `GEMINI_API_KEY` | Facultatif : l'assistant vocal |
+| `WHATSAPP_*` | Facultatif : les notifications WhatsApp |
+
+`SECRET_KEY_BASE` et `JWT_SECRET` sont générés par Render. À chaque démarrage, `bin/start` applique les migrations (`db:prepare`), crée le compte boucher si besoin, puis lance Puma. Les données de démo ne sont **jamais** chargées en production.
+
+3. Note l'adresse de l'API, par exemple `https://sogo-api.onrender.com`, et vérifie que `https://sogo-api.onrender.com/up` affiche une page verte.
+
+### 4. Créer le front sur Vercel
+
+1. Sur https://vercel.com, ouvre **Add New → Project** et importe le dépôt.
+2. Dans **Root Directory**, choisis `web`. Le framework Vite est détecté.
+3. Dans **Environment Variables**, mets `VITE_API_URL` = l'adresse de l'API Render, sans `/` final.
+4. Clique sur **Deploy**. Si l'adresse Vercel n'est pas celle mise dans `CORS_ORIGINS`, corrige-la sur Render. Le service redémarre tout seul.
+
+`VITE_API_URL` est intégrée au moment du build. Si elle change, redéploie le front.
+
+### 5. Après la mise en ligne
+
+- Connecte-toi avec le compte boucher, puis crée les produits, les formats et les clients depuis l'application.
+- WhatsApp : dans Meta, l'URL du webhook est `https://sogo-api.onrender.com/webhooks/whatsapp`, et le jeton de vérification est la valeur de `WHATSAPP_VERIFY_TOKEN`.
+- Les déploiements suivants sont automatiques à chaque push sur `main`. Render ne reconstruit l'API que si `api/` a changé.
 
 ## Tests et qualité
 
@@ -148,5 +232,5 @@ docker compose exec web npm run typecheck
 | 2 | Catalogue, panier, commandes, machine à états, Pundit | fait |
 | 3 | Espace boucher : Aujourd'hui, transitions, stock, alertes | fait |
 | 4 | Tournée, soldes restaurants, chat et statuts en direct, produits et clients | fait |
-| 5 | Assistant vocal et WhatsApp (V2) | à venir |
+| 5 | Assistant vocal et WhatsApp (V2) | fait (clés à configurer) |
 | 6 | Factures PDF, stats, PWA, tests de bout en bout | à venir |

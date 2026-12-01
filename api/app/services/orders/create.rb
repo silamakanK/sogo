@@ -33,7 +33,10 @@ module Orders
           create_order(sale_type, group, requested_for)
         end
       end
-      orders.each { |order| ButcherChannel.notify("new_order", order_id: order.id) }
+      orders.each do |order|
+        ButcherChannel.notify("new_order", order_id: order.id)
+        Whatsapp::Notify.new_order(order)
+      end
       Result.new(orders: orders)
     rescue Invalid, ActiveRecord::RecordInvalid => e
       Result.new(orders: [], error: e.is_a?(ActiveRecord::RecordInvalid) ? e.record.errors.full_messages.to_sentence : e.message)

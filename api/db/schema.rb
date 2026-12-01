@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_11_30_100009) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_090002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -87,8 +87,8 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_30_100009) do
     t.index ["status"], name: "index_orders_on_status"
     t.index ["user_id"], name: "index_orders_on_user_id"
     t.check_constraint "fulfillment::text <> 'delivery'::text OR delivery_address IS NOT NULL", name: "orders_delivery_needs_address"
-    t.check_constraint "fulfillment::text = ANY (ARRAY['delivery'::character varying, 'pickup'::character varying]::text[])", name: "orders_fulfillment_check"
-    t.check_constraint "sale_type::text = ANY (ARRAY['stock'::character varying, 'on_order'::character varying]::text[])", name: "orders_sale_type_check"
+    t.check_constraint "fulfillment::text = ANY (ARRAY['delivery'::character varying::text, 'pickup'::character varying::text])", name: "orders_fulfillment_check"
+    t.check_constraint "sale_type::text = ANY (ARRAY['stock'::character varying::text, 'on_order'::character varying::text])", name: "orders_sale_type_check"
     t.check_constraint "total_cents >= 0", name: "orders_total_positive"
   end
 
@@ -103,7 +103,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_30_100009) do
     t.datetime "updated_at", null: false
     t.index ["active"], name: "index_products_on_active"
     t.index ["name"], name: "index_products_on_name", unique: true
-    t.check_constraint "sale_type::text = ANY (ARRAY['stock'::character varying, 'on_order'::character varying]::text[])", name: "products_sale_type_check"
+    t.check_constraint "sale_type::text = ANY (ARRAY['stock'::character varying::text, 'on_order'::character varying::text])", name: "products_sale_type_check"
     t.check_constraint "unit_price_cents IS NULL OR unit_price_cents >= 0", name: "products_unit_price_positive"
   end
 
@@ -118,7 +118,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_30_100009) do
     t.index ["status"], name: "index_settlements_on_status"
     t.index ["user_id", "week_start"], name: "index_settlements_on_user_id_and_week_start", unique: true
     t.index ["user_id"], name: "index_settlements_on_user_id"
-    t.check_constraint "status::text = ANY (ARRAY['open'::character varying, 'paid'::character varying]::text[])", name: "settlements_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['open'::character varying::text, 'paid'::character varying::text])", name: "settlements_status_check"
   end
 
   create_table "stock_movements", force: :cascade do |t|
@@ -132,7 +132,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_30_100009) do
     t.index ["bag_format_id"], name: "index_stock_movements_on_bag_format_id"
     t.index ["kind"], name: "index_stock_movements_on_kind"
     t.index ["order_id"], name: "index_stock_movements_on_order_id"
-    t.check_constraint "kind::text = ANY (ARRAY['arrival'::character varying, 'sale'::character varying, 'cancel'::character varying, 'adjustment'::character varying]::text[])", name: "stock_movements_kind_check"
+    t.check_constraint "kind::text = ANY (ARRAY['arrival'::character varying::text, 'sale'::character varying::text, 'cancel'::character varying::text, 'adjustment'::character varying::text])", name: "stock_movements_kind_check"
     t.check_constraint "quantity <> 0", name: "stock_movements_quantity_not_zero"
   end
 
@@ -147,11 +147,26 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_30_100009) do
     t.boolean "active", default: true, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "whatsapp_opt_in", default: false, null: false
     t.index "lower((email)::text)", name: "index_users_on_lower_email", unique: true, where: "(email IS NOT NULL)"
     t.index ["phone"], name: "index_users_on_phone", unique: true
     t.index ["role"], name: "index_users_on_role"
-    t.check_constraint "client_type IS NULL OR (client_type::text = ANY (ARRAY['restaurant'::character varying, 'individual'::character varying]::text[]))", name: "users_client_type_check"
-    t.check_constraint "role::text = ANY (ARRAY['client'::character varying, 'butcher'::character varying]::text[])", name: "users_role_check"
+    t.check_constraint "client_type IS NULL OR (client_type::text = ANY (ARRAY['restaurant'::character varying::text, 'individual'::character varying::text]))", name: "users_client_type_check"
+    t.check_constraint "role::text = ANY (ARRAY['client'::character varying::text, 'butcher'::character varying::text])", name: "users_role_check"
+  end
+
+  create_table "voice_commands", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.text "transcript", null: false
+    t.string "status", default: "proposed", null: false
+    t.jsonb "action", default: {}, null: false
+    t.string "summary"
+    t.text "result"
+    t.datetime "executed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_voice_commands_on_user_id"
+    t.check_constraint "status::text = ANY (ARRAY['proposed'::character varying, 'not_understood'::character varying, 'executed'::character varying, 'cancelled'::character varying, 'failed'::character varying]::text[])", name: "voice_commands_status_check"
   end
 
   add_foreign_key "bag_formats", "products"
@@ -167,4 +182,5 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_30_100009) do
   add_foreign_key "settlements", "users"
   add_foreign_key "stock_movements", "bag_formats"
   add_foreign_key "stock_movements", "orders"
+  add_foreign_key "voice_commands", "users"
 end

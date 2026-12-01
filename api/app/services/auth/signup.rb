@@ -5,7 +5,7 @@ module Auth
       def success? = errors.blank?
     end
 
-    PERMITTED = %i[name email phone password client_type address].freeze
+    PERMITTED = %i[name email phone password client_type address whatsapp_opt_in].freeze
 
     def self.call(...) = new(...).call
 

@@ -2,6 +2,7 @@ import { Button } from '../../components/Button'
 import { ClientPage } from '../../layouts/ClientLayout'
 import { useAuth } from '../auth/AuthContext'
 import { PhotoCredits } from './PhotoCredits'
+import { WhatsappToggle } from './WhatsappToggle'
 
 export function AccountPage() {
   const { user, signOut } = useAuth()
@@ -27,6 +28,7 @@ export function AccountPage() {
             ))}
           </dl>
         </div>
+        <WhatsappToggle label="Être prévenu sur WhatsApp quand ma commande avance" />
         <p className="text-sm text-muted">Pour modifier vos informations, écrivez à votre boucher.</p>
         <Button variant="ghost" onClick={signOut}>
           Se déconnecter

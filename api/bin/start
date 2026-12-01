@@ -1,0 +1,5 @@
+#!/bin/bash
+# Production start command: migrate, make sure the butcher account exists, serve.
+set -e
+bin/rails db:prepare sogo:bootstrap
+exec bundle exec puma -C config/puma.rb

@@ -28,7 +28,7 @@ module Api
       private
 
       def signup_params
-        params.require(:user).permit(:name, :email, :phone, :password, :client_type, :address)
+        params.require(:user).permit(:name, :email, :phone, :password, :client_type, :address, :whatsapp_opt_in)
       end
 
       def session_payload(result)

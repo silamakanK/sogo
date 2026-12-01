@@ -8,6 +8,7 @@ export interface SignupInput {
   password: string
   client_type: ClientType
   address?: string
+  whatsapp_opt_in?: boolean
 }
 
 export const authApi = {

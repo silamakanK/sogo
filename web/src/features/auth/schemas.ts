@@ -20,6 +20,7 @@ export const signupSchema = z
     email: z.union([z.literal(''), z.string().trim().email('E-mail invalide')]),
     address: z.string().trim(),
     password: z.string().min(8, 'Au moins 8 caractères'),
+    whatsapp_opt_in: z.boolean(),
   })
   .refine((v) => v.client_type !== 'restaurant' || v.address.length > 0, {
     path: ['address'],

@@ -6,6 +6,7 @@ class User < ApplicationRecord
 
   has_many :orders, dependent: :restrict_with_error
   has_many :settlements, dependent: :restrict_with_error
+  has_many :voice_commands, dependent: :destroy
   has_many :messages, foreign_key: :sender_id, inverse_of: :sender, dependent: :restrict_with_error
   has_many :client_conversations, class_name: "Conversation", foreign_key: :client_id,
                                   inverse_of: :client, dependent: :destroy

@@ -2,7 +2,11 @@
 # All demo accounts use the password below (development only).
 DEMO_PASSWORD = "sogo1234".freeze
 
-abort("Seeds are for development/test only") if Rails.env.production?
+# db:prepare runs this file on a fresh database: skip quietly in production.
+if Rails.env.production?
+  puts "Demo seeds skipped in production"
+  return
+end
 
 ActiveRecord::Base.transaction do
   def upsert_user(phone:, **attrs)

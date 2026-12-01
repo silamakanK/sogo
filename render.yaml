@@ -1,0 +1,68 @@
+# Render Blueprint for the Sogo API: https://render.com/docs/blueprint-spec
+# Render → New → Blueprint → pick this repository. Values marked `sync: false`
+# are asked for when the Blueprint is created (they are never stored in git).
+services:
+  - type: web
+    name: sogo-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerContext: ./api
+    dockerfilePath: ./api/Dockerfile.production
+    healthCheckPath: /up
+    buildFilter:
+      paths:
+        - api/**
+    envVars:
+      # PostgreSQL from Neon (free, does not expire), EU region. Paste its connection string.
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: sogo-redis
+          property: connectionString
+      - key: SECRET_KEY_BASE
+        generateValue: true
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_TTL_HOURS
+        value: "720"
+      # The Vercel address of the React app, e.g. https://sogo.vercel.app (comma-separated if several).
+      - key: CORS_ORIGINS
+        sync: false
+      # First start only: creates the butcher account if there is none.
+      - key: BUTCHER_NAME
+        sync: false
+      - key: BUTCHER_PHONE
+        sync: false
+      - key: BUTCHER_PASSWORD
+        sync: false
+      # Free plan has no background worker: Sidekiq runs inside the web process.
+      - key: SIDEKIQ_EMBEDDED
+        value: "true"
+      - key: RAILS_MAX_THREADS
+        value: "3"
+      - key: DB_POOL
+        value: "10"
+      - key: TZ
+        value: Europe/Paris
+      # Optional: voice assistant and WhatsApp. Leave empty to switch them off.
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: WHATSAPP_TOKEN
+        sync: false
+      - key: WHATSAPP_PHONE_NUMBER_ID
+        sync: false
+      - key: WHATSAPP_VERIFY_TOKEN
+        sync: false
+      - key: WHATSAPP_APP_SECRET
+        sync: false
+
+  # Redis for Action Cable and Sidekiq. Internal only (no public access).
+  - type: keyvalue
+    name: sogo-redis
+    plan: free
+    region: frankfurt
+    maxmemoryPolicy: noeviction
+    ipAllowList: []

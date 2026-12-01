@@ -28,6 +28,7 @@ export function SignupPage() {
       email: '',
       address: '',
       password: '',
+      whatsapp_opt_in: false,
     },
   })
   const isRestaurant = watch('client_type') === 'restaurant'
@@ -97,6 +98,10 @@ export function SignupPage() {
             error={errors.password?.message}
             {...register('password')}
           />
+          <label className="flex items-start gap-3 text-[15px]">
+            <input type="checkbox" className="mt-1 size-5 accent-brand" {...register('whatsapp_opt_in')} />
+            <span>Me prévenir sur WhatsApp quand ma commande est validée ou prête</span>
+          </label>
         </div>
         <FormError message={signup.error?.message} />
         <Button type="submit" disabled={signup.isPending}>

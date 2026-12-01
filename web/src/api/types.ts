@@ -10,6 +10,7 @@ export interface User {
   client_type: ClientType | null
   address: string | null
   active: boolean
+  whatsapp_opt_in?: boolean
 }
 
 export interface Session {
@@ -157,4 +158,14 @@ export interface Customer {
   address: string | null
   active: boolean
   orders_count: number
+}
+
+export interface VoiceCommand {
+  id: number
+  transcript: string
+  status: 'proposed' | 'not_understood' | 'executed' | 'cancelled' | 'failed'
+  summary: string | null
+  result: string | null
+  executed_at: string | null
+  created_at: string
 }
