@@ -60,6 +60,49 @@ describe("butcher's day", () => {
     expect(screen.getByRole('navigation', { name: 'Navigation boucher' })).toBeInTheDocument()
   })
 
+  it('signs out after a second tap', async () => {
+    vi.stubGlobal('fetch', mockApi({ 'GET /auth/me': { user: butcher }, 'GET /butcher/today': today }))
+    renderWithProviders(<AppRoutes />, { route: '/boucher' })
+
+    expect(await screen.findByText('Connecté : Moussa Diallo')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }))
+    expect(localStorage.getItem('sogo.token')).toBe('jwt')
+    await userEvent.click(screen.getByRole('button', { name: 'Toucher encore pour se déconnecter' }))
+
+    expect(await screen.findByRole('heading', { name: 'Bienvenue' })).toBeInTheDocument()
+    expect(localStorage.getItem('sogo.token')).toBeNull()
+  })
+
+  it('changes the password and keeps the butcher signed in with the new token', async () => {
+    const fetchMock = mockApi({
+      'GET /auth/me': { user: butcher },
+      'GET /butcher/today': today,
+      'PATCH /me/password': { token: 'new-jwt', user: butcher },
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    renderWithProviders(<AppRoutes />, { route: '/boucher' })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Changer mon mot de passe' }))
+    const form = screen.getByRole('form', { name: 'Changer mon mot de passe' })
+    await userEvent.type(within(form).getByLabelText('Mot de passe actuel'), 'passer123')
+    await userEvent.type(within(form).getByLabelText('Nouveau mot de passe'), 'un-vrai-secret')
+    await userEvent.type(within(form).getByLabelText('Confirmer le nouveau mot de passe'), 'autre-chose')
+    await userEvent.click(within(form).getByRole('button', { name: 'Enregistrer' }))
+    expect(await within(form).findByText('Les deux mots de passe ne sont pas identiques')).toBeInTheDocument()
+
+    const confirmation = within(form).getByLabelText('Confirmer le nouveau mot de passe')
+    await userEvent.clear(confirmation)
+    await userEvent.type(confirmation, 'un-vrai-secret')
+    await userEvent.click(within(form).getByRole('button', { name: 'Enregistrer' }))
+
+    expect(await screen.findByText('Mot de passe changé. Vos autres appareils ont été déconnectés.')).toBeInTheDocument()
+    expect(localStorage.getItem('sogo.token')).toBe('new-jwt')
+    const call = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/me/password'))
+    expect(JSON.parse(String(call?.[1]?.body))).toEqual({
+      current_password: 'passer123', password: 'un-vrai-secret', password_confirmation: 'un-vrai-secret',
+    })
+  })
+
   it('refreshes and shows a notice when a new order arrives live', async () => {
     const fetchMock = mockApi({ 'GET /auth/me': { user: butcher }, 'GET /butcher/today': today })
     vi.stubGlobal('fetch', fetchMock)

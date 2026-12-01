@@ -3,7 +3,10 @@ import { AlertIcon } from '../../components/icons/Alert'
 import { FormError } from '../../components/FormError'
 import { ButcherPage } from '../../layouts/ButcherLayout'
 import { formatCents } from '../../lib/money'
+import { ChangePassword } from '../account/ChangePassword'
 import { WhatsappToggle } from '../account/WhatsappToggle'
+import { useAuth } from '../auth/AuthContext'
+import { ConfirmButton } from './ConfirmButton'
 import { useToday } from './api'
 import { VoiceAssistant } from './VoiceAssistant'
 
@@ -93,6 +96,7 @@ export function TodayPage() {
 
       <VoiceAssistant />
       <WhatsappToggle label="Nouvelles commandes et alertes sur WhatsApp" large />
+      <SignOut />
     </ButcherPage>
   )
 }
@@ -114,5 +118,18 @@ function Tile({ to, count, color, title, detail }: {
         <span className="block text-lg text-muted">{detail}</span>
       </span>
     </Link>
+  )
+}
+
+function SignOut() {
+  const { user, signOut } = useAuth()
+  return (
+    <section className="mt-2 flex flex-col gap-2 border-t border-[#E2D6C6] pt-4">
+      {user && <p className="text-lg text-muted">Connecté : {user.name}</p>}
+      <ChangePassword large />
+      <div className="flex">
+        <ConfirmButton label="Se déconnecter" confirmLabel="Toucher encore pour se déconnecter" onConfirm={signOut} />
+      </div>
+    </section>
   )
 }

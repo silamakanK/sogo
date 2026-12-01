@@ -25,6 +25,7 @@ Rails.application.routes.draw do
         resource :balance, only: :show
       end
       patch "me", to: "me/profiles#update"
+      patch "me/password", to: "me/passwords#update"
 
       namespace :butcher do
         resource :today, only: :show, controller: :today

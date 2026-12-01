@@ -13,6 +13,7 @@ fr:
         email: E-mail
         phone: Téléphone
         password: Mot de passe
+        password_confirmation: La confirmation
         client_type: Type de client
         address: Adresse
       order:

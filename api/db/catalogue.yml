@@ -1,0 +1,30 @@
+# Starting catalogue, imported once with `bin/rails sogo:catalogue`.
+# Prices in cents (6500 = 65,00 €). Stock always starts at 0: record arrivals in the app.
+stock:
+  - name: Côtes d'agneau
+    category: Agneau
+    description: Côtes premières, parées.
+    formats: { 5: { price: 6500, threshold: 3 }, 10: { price: 12500, threshold: 2 }, 20: { price: 24000, threshold: 2 } }
+  - name: Gigot d'agneau
+    category: Agneau
+    description: Gigots entiers avec os.
+    formats: { 5: { price: 7000, threshold: 2 }, 10: { price: 13500, threshold: 2 }, 20: { price: 26000, threshold: 1 } }
+  - name: Épaule d'agneau
+    category: Agneau
+    description: Épaules désossées.
+    formats: { 5: { price: 6000, threshold: 2 }, 10: { price: 11500, threshold: 2 } }
+  - name: Viande hachée de bœuf
+    category: Bœuf
+    description: Haché frais 15 % MG.
+    formats: { 5: { price: 4500, threshold: 4 }, 10: { price: 8500, threshold: 3 }, 20: { price: 16000, threshold: 2 } }
+  - name: Poulet fermier découpé
+    category: Volaille
+    description: Cuisses et hauts de cuisse.
+    formats: { 5: { price: 3500, threshold: 3 }, 10: { price: 6500, threshold: 2 }, 20: { price: 12000, threshold: 1 } }
+on_order:
+  - name: Agneau entier
+    description: Agneau entier, environ 18 kg, découpe à la demande.
+    price: 22000
+  - name: Mouton entier
+    description: Mouton entier, environ 25 kg, découpe à la demande.
+    price: 30000

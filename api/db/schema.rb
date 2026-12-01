@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_090002) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_090001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -148,6 +148,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_090002) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.boolean "whatsapp_opt_in", default: false, null: false
+    t.datetime "password_changed_at"
     t.index "lower((email)::text)", name: "index_users_on_lower_email", unique: true, where: "(email IS NOT NULL)"
     t.index ["phone"], name: "index_users_on_phone", unique: true
     t.index ["role"], name: "index_users_on_role"
@@ -166,7 +167,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_090002) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["user_id"], name: "index_voice_commands_on_user_id"
-    t.check_constraint "status::text = ANY (ARRAY['proposed'::character varying, 'not_understood'::character varying, 'executed'::character varying, 'cancelled'::character varying, 'failed'::character varying]::text[])", name: "voice_commands_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['proposed'::character varying::text, 'not_understood'::character varying::text, 'executed'::character varying::text, 'cancelled'::character varying::text, 'failed'::character varying::text])", name: "voice_commands_status_check"
   end
 
   add_foreign_key "bag_formats", "products"

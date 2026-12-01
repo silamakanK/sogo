@@ -25,3 +25,27 @@ RSpec.describe "sogo:bootstrap" do # rubocop:disable RSpec/DescribeClass
     expect { run_task("BUTCHER_PHONE" => nil, "BUTCHER_PASSWORD" => nil) }.not_to change(User, :count)
   end
 end
+
+RSpec.describe "sogo:catalogue" do # rubocop:disable RSpec/DescribeClass
+  before(:all) { Rails.application.load_tasks if Rake::Task.tasks.none? { |task| task.name == "sogo:catalogue" } } # rubocop:disable RSpec/BeforeAfterAll
+
+  def run_task
+    Rake::Task["sogo:catalogue"].reenable
+    expect { Rake::Task["sogo:catalogue"].invoke }.to output(/sogo:catalogue/).to_stdout
+  end
+
+  it "imports products and prices with an empty stock, without touching existing products" do # rubocop:disable RSpec/MultipleExpectations
+    create(:product, name: "Gigot d'agneau", category: "Maison")
+
+    run_task
+
+    expect(Product.count).to eq(7)
+    expect(Product.find_by!(name: "Gigot d'agneau").category).to eq("Maison")
+    chops = Product.find_by!(name: "Côtes d'agneau")
+    expect(chops.bag_formats.pluck(:weight_kg, :price_cents, :stock_quantity)).to contain_exactly([ 5, 6500, 0 ], [ 10, 12_500, 0 ], [ 20, 24_000, 0 ])
+    expect(Product.find_by!(name: "Mouton entier")).to have_attributes(sale_type: "on_order", unit_price_cents: 30_000)
+    expect(User.count).to eq(0)
+
+    expect { run_task }.not_to change(Product, :count)
+  end
+end

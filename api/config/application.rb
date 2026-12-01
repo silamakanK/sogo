@@ -47,7 +47,9 @@ module Sogo
     config.active_job.queue_adapter = :sidekiq
 
     config.action_cable.mount_path = "/cable"
-    config.action_cable.allowed_request_origins = ENV.fetch("CORS_ORIGINS", "http://localhost:5173").split(",")
+    # Browsers send the origin without a trailing slash: tolerate "https://x.app/ , https://y.app".
+    config.x.cors_origins = ENV.fetch("CORS_ORIGINS", "http://localhost:5173").split(",").map { |o| o.strip.chomp("/") }.compact_blank
+    config.action_cable.allowed_request_origins = config.x.cors_origins
 
     config.generators do |g|
       g.test_framework :rspec
