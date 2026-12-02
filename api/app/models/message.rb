@@ -1,11 +1,19 @@
 class Message < ApplicationRecord
+  MAX_AUDIO_SECONDS = 180
+
   belongs_to :conversation
   belongs_to :sender, class_name: "User"
+  has_one :voice_clip, dependent: :delete
 
-  validates :body, presence: true, length: { maximum: 2000 }
+  validates :body, length: { maximum: 2000 }
+  validates :body, presence: true, unless: :voice?
+  validates :audio_duration, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: MAX_AUDIO_SECONDS },
+                             if: :voice?
   validate :sender_in_conversation
 
   after_create_commit -> { conversation.update_column(:last_message_at, created_at) }
+
+  def voice? = voice_clip.present? || audio_duration.present?
 
   private
 

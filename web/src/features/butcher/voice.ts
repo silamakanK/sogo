@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../api/client'
+import { audioExtension } from '../../lib/recorder'
 import type { VoiceCommand } from '../../api/types'
 
 export function useVoiceCommand() {
@@ -8,8 +9,7 @@ export function useVoiceCommand() {
       let body: FormData | { text: string }
       if ('audio' in input) {
         body = new FormData()
-        const ext = input.audio.type.includes('mp4') ? 'mp4' : input.audio.type.includes('ogg') ? 'ogg' : 'webm'
-        body.append('audio', input.audio, `sogo.${ext}`)
+        body.append('audio', input.audio, `sogo.${audioExtension(input.audio.type)}`)
       } else {
         body = { text: input.text }
       }

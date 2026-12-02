@@ -206,6 +206,11 @@ Pour l'activer :
 2. **Origines JavaScript autorisées** : `http://localhost:5173` et l'adresse Vercel (`https://sogo-gules.vercel.app`). Aucune URI de redirection n'est nécessaire.
 3. Mettre l'ID client dans `GOOGLE_CLIENT_ID` (API, sur Render) **et** `VITE_GOOGLE_CLIENT_ID` (front, sur Vercel, puis redéployer). Sans ces variables, le bouton n'apparaît pas.
 
+### Messages
+
+- **Clavier sur téléphone** : l'écran de discussion se cale sur la partie visible au-dessus du clavier (`visualViewport`, `interactive-widget=resizes-content`). L'en-tête, les derniers messages et la zone de saisie restent visibles ensemble, et le fil descend tout seul au dernier message.
+- **Messages vocaux** : quand le champ est vide, le bouton micro remplace « Envoyer ». On touche pour enregistrer (3 minutes au plus), puis la corbeille pour annuler ou la flèche pour envoyer. L'audio est stocké en base dans `voice_clips` (le disque de Render est effacé à chaque déploiement) et chargé seulement quand on appuie sur lecture (`GET /api/v1/conversations/:id/messages/:id/audio`, réservé aux deux participants).
+
 ### Navigation
 
 - **Barre du haut** aux couleurs du logo : menu, messages avec le nombre de non lus, initiales du compte.

@@ -54,9 +54,9 @@ export async function api<T>(path: string, options: Omit<Options, 'accept'> = {}
   return (await response.json().catch(() => ({}))) as T
 }
 
-/** A file from the API (invoice, statement), with the name the server gave it. */
-export async function apiFile(path: string, fallbackName: string): Promise<{ blob: Blob; filename: string }> {
-  const response = await send(path, { accept: 'application/pdf' })
+/** A file from the API (invoice, statement, voice message), with the name the server gave it. */
+export async function apiFile(path: string, fallbackName: string, accept = 'application/pdf'): Promise<{ blob: Blob; filename: string }> {
+  const response = await send(path, { accept })
   const disposition = response.headers.get('Content-Disposition') ?? ''
   const filename = /filename="([^"]+)"/.exec(disposition)?.[1] ?? fallbackName
   return { blob: await response.blob(), filename }

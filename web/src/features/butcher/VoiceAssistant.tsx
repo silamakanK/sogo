@@ -2,26 +2,15 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Button } from '../../components/Button'
 import { FormError } from '../../components/FormError'
 import { MicIcon } from '../../components/icons/Mic'
+import { canRecord, preferredAudioFormat } from '../../lib/recorder'
 import { useVoiceCommand, useVoiceDecision } from './voice'
 
 const MAX_RECORDING_MS = 30_000
-
-function canRecord() {
-  return typeof window !== 'undefined' && 'MediaRecorder' in window && Boolean(navigator.mediaDevices?.getUserMedia)
-}
 
 /**
  * "Parler à Sogo": the butcher speaks (or types), Sogo shows what it understood,
  * and nothing happens until he taps "Confirmer".
  */
-// Gemini officially reads OGG, MP4/AAC and WAV; Chrome only records WebM, which it also accepts.
-const AUDIO_FORMATS = ['audio/ogg;codecs=opus', 'audio/mp4', 'audio/webm;codecs=opus']
-
-function preferredAudioFormat(): MediaRecorderOptions | undefined {
-  const mimeType = AUDIO_FORMATS.find((type) => MediaRecorder.isTypeSupported?.(type))
-  return mimeType ? { mimeType } : undefined
-}
-
 export function VoiceAssistant() {
   const [open, setOpen] = useState(false)
   return (

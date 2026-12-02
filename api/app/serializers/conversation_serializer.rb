@@ -9,7 +9,7 @@ class ConversationSerializer
 
   attribute :last_message do |conversation|
     message = conversation.messages.last
-    message && { body: message.body.truncate(80), sender_id: message.sender_id, created_at: message.created_at }
+    message && { body: message.body.present? ? message.body.truncate(80) : "Message vocal", voice: message.audio_duration.present?, sender_id: message.sender_id, created_at: message.created_at }
   end
 
   attribute :unread_count do |conversation|

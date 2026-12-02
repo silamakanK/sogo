@@ -21,7 +21,9 @@ Rails.application.routes.draw do
       end
 
       resources :conversations, only: %i[index create] do
-        resources :messages, only: %i[index create]
+        resources :messages, only: %i[index create] do
+          get :audio, on: :member
+        end
       end
 
       namespace :me do

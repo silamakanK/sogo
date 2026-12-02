@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../api/client'
+import { audioExtension } from '../../lib/recorder'
 import type { Conversation, Message } from '../../api/types'
 
 export function useConversations(enabled = true) {
@@ -18,11 +19,22 @@ export function useMessages(conversationId: number | undefined) {
   })
 }
 
+export type NewMessage = { body: string } | { audio: Blob; duration: number }
+
 export function useSendMessage(conversationId: number) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (body: string) =>
-      (await api<{ message: Message }>(`/conversations/${conversationId}/messages`, { method: 'POST', body: { body } })).message,
+    mutationFn: async (input: NewMessage) => {
+      let body: FormData | { body: string }
+      if ('audio' in input) {
+        body = new FormData()
+        body.append('audio', input.audio, `vocal.${audioExtension(input.audio.type)}`)
+        body.append('duration', String(Math.max(1, Math.round(input.duration))))
+      } else {
+        body = { body: input.body }
+      }
+      return (await api<{ message: Message }>(`/conversations/${conversationId}/messages`, { method: 'POST', body })).message
+    },
     onSuccess: (message) => appendMessage(queryClient, message),
   })
 }

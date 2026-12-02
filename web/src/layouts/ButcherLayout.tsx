@@ -50,7 +50,7 @@ function onButcherMessage(message: Record<string, unknown>, queryClient: QueryCl
     case 'stock_alert':
       return { text: (message.alert as { message: string }).message, tone: 'alert' as const }
     case 'new_message':
-      return { text: `Nouveau message de ${message.client_name}`, tone: 'info' as const }
+      return { text: `${message.voice ? 'Nouveau message vocal' : 'Nouveau message'} de ${message.client_name}`, tone: 'info' as const }
     case 'settlement_reminder':
       return { text: String(message.message), tone: 'success' as const }
     default:

@@ -121,9 +121,12 @@ export interface Message {
   id: number
   conversation_id: number
   sender_id: number
-  body: string
+  /** null for a voice message */
+  body: string | null
   read_at: string | null
   created_at: string
+  /** seconds, for a voice message (audio at /conversations/:id/messages/:id/audio) */
+  audio_duration?: number | null
 }
 
 export interface Conversation {

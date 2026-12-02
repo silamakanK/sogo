@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_140001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_150001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -53,10 +53,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_140001) do
   create_table "messages", force: :cascade do |t|
     t.bigint "conversation_id", null: false
     t.bigint "sender_id", null: false
-    t.text "body", null: false
+    t.text "body"
     t.datetime "read_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "audio_duration"
     t.index ["conversation_id", "created_at"], name: "index_messages_on_conversation_id_and_created_at"
     t.index ["conversation_id"], name: "index_messages_on_conversation_id"
     t.index ["sender_id"], name: "index_messages_on_sender_id"
@@ -169,6 +170,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_140001) do
     t.check_constraint "role::text = ANY (ARRAY['client'::character varying::text, 'butcher'::character varying::text])", name: "users_role_check"
   end
 
+  create_table "voice_clips", force: :cascade do |t|
+    t.bigint "message_id", null: false
+    t.binary "data", null: false
+    t.string "content_type", null: false
+    t.integer "byte_size", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["message_id"], name: "index_voice_clips_on_message_id", unique: true
+  end
+
   create_table "voice_commands", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.text "transcript", null: false
@@ -196,5 +207,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_140001) do
   add_foreign_key "settlements", "users"
   add_foreign_key "stock_movements", "bag_formats"
   add_foreign_key "stock_movements", "orders"
+  add_foreign_key "voice_clips", "messages", on_delete: :cascade
   add_foreign_key "voice_commands", "users"
 end
