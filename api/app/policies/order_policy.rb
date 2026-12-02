@@ -4,6 +4,7 @@ class OrderPolicy < ApplicationPolicy
   def create? = client?
   def reorder? = client? && owner?
   def transition? = butcher?
+  def invoice? = show? && record.invoiceable?
 
   private
 

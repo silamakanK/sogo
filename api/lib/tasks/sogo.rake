@@ -46,3 +46,17 @@ namespace :sogo do
     puts created.any? ? "[sogo:catalogue] Créés : #{created.join(', ')}" : "[sogo:catalogue] Rien à faire : tous les produits existent déjà"
   end
 end
+
+namespace :sogo do
+  desc "End-to-end tests only: empty the sogo_e2e database and load the demo seeds again"
+  task e2e_reset: :environment do
+    database = ActiveRecord::Base.connection.current_database
+    abort "[sogo:e2e_reset] Refused: #{database} is not an end-to-end test database" unless database.end_with?("_e2e")
+
+    tables = ActiveRecord::Base.connection.tables - %w[schema_migrations ar_internal_metadata]
+    ActiveRecord::Base.connection.execute("TRUNCATE #{tables.map { |t| ActiveRecord::Base.connection.quote_table_name(t) }.join(', ')} RESTART IDENTITY CASCADE")
+    Rails.cache.clear
+    load Rails.root.join("db/seeds.rb")
+    puts "[sogo:e2e_reset] #{database} reset with the demo data"
+  end
+end

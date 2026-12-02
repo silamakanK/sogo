@@ -20,3 +20,8 @@ vi.mock('@rails/actioncable', () => ({
     disconnect() {},
   }),
 }))
+
+// The service worker registration is a Vite virtual module; tests run without it.
+vi.mock('virtual:pwa-register/react', () => ({
+  useRegisterSW: () => ({ needRefresh: [false, () => {}], offlineReady: [false, () => {}], updateServiceWorker: async () => {} }),
+}))

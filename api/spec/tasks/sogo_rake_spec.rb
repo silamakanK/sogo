@@ -49,3 +49,14 @@ RSpec.describe "sogo:catalogue" do # rubocop:disable RSpec/DescribeClass
     expect { run_task }.not_to change(Product, :count)
   end
 end
+
+RSpec.describe "sogo:e2e_reset" do # rubocop:disable RSpec/DescribeClass
+  before(:all) { Rails.application.load_tasks if Rake::Task.tasks.none? { |task| task.name == "sogo:e2e_reset" } } # rubocop:disable RSpec/BeforeAfterAll
+
+  it "refuses to empty a database that is not the end-to-end one" do
+    product = create(:product)
+    Rake::Task["sogo:e2e_reset"].reenable
+    expect { Rake::Task["sogo:e2e_reset"].invoke }.to raise_error(SystemExit).and output(/Refused: sogo_test/).to_stderr
+    expect(Product.exists?(product.id)).to be(true)
+  end
+end

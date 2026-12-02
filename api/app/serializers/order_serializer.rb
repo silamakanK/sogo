@@ -2,7 +2,7 @@ class OrderSerializer
   include Alba::Resource
 
   attributes :id, :status, :sale_type, :fulfillment, :delivery_address, :requested_for,
-             :total_cents, :paid_at, :note, :created_at
+             :total_cents, :paid_at, :note, :created_at, :invoice_number
 
   attribute :bags_count, &:bags_count
 

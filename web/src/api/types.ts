@@ -63,6 +63,7 @@ export interface Order {
   requested_for: string | null
   total_cents: number
   paid_at: string | null
+  invoice_number?: string | null
   note: string | null
   created_at: string
   bags_count: number
@@ -168,4 +169,24 @@ export interface VoiceCommand {
   result: string | null
   executed_at: string | null
   created_at: string
+}
+
+export type StatsPeriod = 'week' | 'month' | 'year'
+
+export interface ButcherStats {
+  period: StatsPeriod
+  from: string
+  to: string
+  revenue_cents: number
+  previous_revenue_cents: number
+  orders_count: number
+  average_basket_cents: number
+  bags_sold: number
+  whole_animals: number
+  cancelled_count: number
+  unpaid_cents: number
+  by_client_type: Record<'restaurant' | 'individual', { revenue_cents: number; orders_count: number }>
+  series: { label: string; date: string; revenue_cents: number }[]
+  top_products: { name: string; quantity: number; revenue_cents: number }[]
+  top_customers: { id: number; name: string; client_type: ClientType | null; orders_count: number; revenue_cents: number }[]
 }

@@ -58,6 +58,7 @@ module Orders
 
         apply_side_effects!
         @order.aasm.fire!(@event)
+        Invoices::Number.assign!(@order) if @order.invoiceable?
       end
       ButcherChannel.notify("order_updated", order_id: @order.id, status: @order.status)
       OrdersChannel.notify(@order.user, "order_updated", order_id: @order.id, status: @order.status,

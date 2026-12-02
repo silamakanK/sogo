@@ -6,6 +6,7 @@ import { formatCents } from '../../lib/money'
 import { ChangePassword } from '../account/ChangePassword'
 import { WhatsappToggle } from '../account/WhatsappToggle'
 import { useAuth } from '../auth/AuthContext'
+import { InstallApp } from '../pwa/InstallApp'
 import { ConfirmButton } from './ConfirmButton'
 import { useToday } from './api'
 import { VoiceAssistant } from './VoiceAssistant'
@@ -126,6 +127,7 @@ function SignOut() {
   return (
     <section className="mt-2 flex flex-col gap-2 border-t border-[#E2D6C6] pt-4">
       {user && <p className="text-lg text-muted">Connecté : {user.name}</p>}
+      <InstallApp large />
       <ChangePassword large />
       <div className="flex">
         <ConfirmButton label="Se déconnecter" confirmLabel="Toucher encore pour se déconnecter" onConfirm={signOut} />

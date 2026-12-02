@@ -1,6 +1,7 @@
 import { Button } from '../../components/Button'
 import { ClientPage } from '../../layouts/ClientLayout'
 import { useAuth } from '../auth/AuthContext'
+import { InstallApp } from '../pwa/InstallApp'
 import { ChangePassword } from './ChangePassword'
 import { PhotoCredits } from './PhotoCredits'
 import { WhatsappToggle } from './WhatsappToggle'
@@ -31,6 +32,7 @@ export function AccountPage() {
         </div>
         <WhatsappToggle label="Être prévenu sur WhatsApp quand ma commande avance" />
         <p className="text-sm text-muted">Pour modifier vos informations, écrivez à votre boucher.</p>
+        <InstallApp />
         <ChangePassword />
         <Button variant="ghost" onClick={signOut}>
           Se déconnecter

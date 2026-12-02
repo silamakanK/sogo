@@ -54,6 +54,28 @@ services:
     ports:
       - "${API_PORT:-3000}:3000"
 
+  # End-to-end tests only (web/e2e): its own database and Redis db, so your dev data is never touched.
+  # Started by `npm run e2e` in web/.
+  api-e2e:
+    <<: *api
+    profiles: ["e2e"]
+    environment:
+      DATABASE_URL: postgres://sogo:sogo@db:5432/sogo_e2e
+      TEST_DATABASE_URL: postgres://sogo:sogo@db:5432/sogo_e2e_test
+      REDIS_URL: redis://redis:6379/3
+      CORS_ORIGINS: http://localhost:5174
+      SIDEKIQ_EMBEDDED: "true"
+      GEMINI_API_KEY: ""
+      WHATSAPP_TOKEN: ""
+    command: bash -c "bin/rails db:prepare && bin/rails server -b 0.0.0.0 -p 3000 -P tmp/pids/e2e.pid"
+    ports:
+      - "3100:3000"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:3000/up > /dev/null"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
   sidekiq:
     <<: *api
     command: bundle exec sidekiq

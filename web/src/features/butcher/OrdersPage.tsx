@@ -7,6 +7,7 @@ import { describeSlot } from '../cart/slots'
 import { useOpenConversation } from '../chat/api'
 import { statusBadge, TONE_CLASSES } from '../orders/status'
 import { useButcherOrders, useTransition, type OrdersView } from './api'
+import { PdfButton } from '../../components/PdfButton'
 import { ConfirmButton } from './ConfirmButton'
 
 const VIEWS: { value: OrdersView; label: string }[] = [
@@ -117,6 +118,15 @@ function OrderCard({ order, busy, onEvent }: { order: ButcherOrder; busy: boolea
         >
           Écrire
         </button>
+        {(order.status === 'delivered' || order.status === 'picked_up') && (
+          <PdfButton
+            path={`/orders/${order.id}/invoice`}
+            filename={`facture-commande-${order.id}.pdf`}
+            label="Facture"
+            ariaLabel={`Facture de la commande n° ${order.id}`}
+            className="h-14 flex-1 rounded-2xl border-2 border-line bg-white text-lg text-ink"
+          />
+        )}
       </div>
       <div className="flex flex-col gap-2">
         {primary.map((event) => (

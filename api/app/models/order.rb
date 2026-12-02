@@ -81,6 +81,11 @@ class Order < ApplicationRecord
     FINAL_STATUSES.include?(status)
   end
 
+  # Delivered or picked up: the sale is done and an invoice can be issued.
+  def invoiceable?
+    delivered? || picked_up?
+  end
+
   def stock_reserved?
     stock? && STOCK_RESERVED_STATUSES.include?(status)
   end

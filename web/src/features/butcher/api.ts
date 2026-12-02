@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../api/client'
-import type { ButcherOrder, ButcherProduct, Customer, Settlement, TodaySummary } from '../../api/types'
+import type { ButcherOrder, ButcherProduct, ButcherStats, Customer, Settlement, StatsPeriod, TodaySummary } from '../../api/types'
 
 export type OrdersView = 'a_preparer' | 'pretes' | 'terminees'
 
@@ -128,5 +128,13 @@ export function useSaveCustomer() {
         body: { customer },
       }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['butcher', 'customers'] }),
+  })
+}
+
+export function useStats(period: StatsPeriod) {
+  return useQuery({
+    queryKey: ['butcher', 'stats', period],
+    queryFn: () => api<ButcherStats>(`/butcher/stats?period=${period}`),
+    placeholderData: (previous) => previous,
   })
 }

@@ -21,8 +21,10 @@ export const tokenStore = {
 
 type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
 
-export async function api<T>(path: string, options: { method?: Method; body?: unknown } = {}): Promise<T> {
-  const headers: Record<string, string> = { Accept: 'application/json' }
+type Options = { method?: Method; body?: unknown; accept?: string }
+
+async function send(path: string, options: Options): Promise<Response> {
+  const headers: Record<string, string> = { Accept: options.accept ?? 'application/json' }
   const token = tokenStore.get()
   if (token) headers.Authorization = `Bearer ${token}`
   const isForm = options.body instanceof FormData
@@ -39,10 +41,23 @@ export async function api<T>(path: string, options: { method?: Method; body?: un
     throw new ApiError(0, 'Impossible de joindre le serveur. Vérifiez votre connexion.')
   }
 
-  if (response.status === 204) return undefined as T
-  const data = await response.json().catch(() => ({}))
   if (!response.ok) {
+    const data = await response.json().catch(() => ({}))
     throw new ApiError(response.status, data.error ?? 'Une erreur est survenue', data.details ?? {})
   }
-  return data as T
+  return response
+}
+
+export async function api<T>(path: string, options: Omit<Options, 'accept'> = {}): Promise<T> {
+  const response = await send(path, options)
+  if (response.status === 204) return undefined as T
+  return (await response.json().catch(() => ({}))) as T
+}
+
+/** A file from the API (invoice, statement), with the name the server gave it. */
+export async function apiFile(path: string, fallbackName: string): Promise<{ blob: Blob; filename: string }> {
+  const response = await send(path, { accept: 'application/pdf' })
+  const disposition = response.headers.get('Content-Disposition') ?? ''
+  const filename = /filename="([^"]+)"/.exec(disposition)?.[1] ?? fallbackName
+  return { blob: await response.blob(), filename }
 }

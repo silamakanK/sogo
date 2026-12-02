@@ -15,6 +15,7 @@ Rails.application.routes.draw do
       resources :products, only: :index
       resources :orders, only: %i[index show create] do
         post :reorder, on: :member
+        get :invoice, on: :member
       end
 
       resources :conversations, only: %i[index create] do
@@ -26,9 +27,11 @@ Rails.application.routes.draw do
       end
       patch "me", to: "me/profiles#update"
       patch "me/password", to: "me/passwords#update"
+      get "settlements/:id/statement", to: "settlements#statement", as: :settlement_statement
 
       namespace :butcher do
         resource :today, only: :show, controller: :today
+        resource :stats, only: :show
         resources :orders, only: %i[index show] do
           patch :transition, on: :member
         end

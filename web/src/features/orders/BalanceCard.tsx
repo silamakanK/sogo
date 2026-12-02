@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api } from '../../api/client'
 import type { Balance } from '../../api/types'
 import { formatCents } from '../../lib/money'
+import { PdfButton } from '../../components/PdfButton'
 import { orderSummary } from './status'
 
 const shortDate = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' })
@@ -47,6 +48,16 @@ export function BalanceCard() {
           ))}
         </ul>
       )}
+      {open &&
+        balance.data.settlements.map((settlement) => (
+          <PdfButton
+            key={settlement.id}
+            path={`/settlements/${settlement.id}/statement`}
+            filename={`releve-${settlement.week_start}.pdf`}
+            label={`Télécharger le relevé de la semaine du ${shortDate.format(new Date(`${settlement.week_start}T00:00:00`))} (PDF)`}
+            className="h-11 self-start text-sm text-ochre"
+          />
+        ))}
     </section>
   )
 }

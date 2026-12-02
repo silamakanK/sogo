@@ -1,5 +1,8 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import type { Settlement } from '../../api/types'
 import { FormError } from '../../components/FormError'
+import { PdfButton } from '../../components/PdfButton'
 import { ButcherPage } from '../../layouts/ButcherLayout'
 import { formatCents } from '../../lib/money'
 import { usePaySettlement, useSettlements } from './api'
@@ -24,7 +27,12 @@ export function MoneyPage() {
 
   return (
     <ButcherPage>
-      <h1 className="font-display text-[32px] font-bold">Argent</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="font-display text-[32px] font-bold">Argent</h1>
+        <Link to="/boucher/argent/stats" className="flex h-12 items-center text-lg font-semibold text-brand no-underline">
+          Statistiques →
+        </Link>
+      </div>
       <section className="rounded-[20px] bg-ink p-5 text-sand" aria-label="Total dû">
         <div className="text-lg text-[#CFC3B5]">Les restaurants vous doivent</div>
         <div className="font-display text-[40px] leading-tight font-extrabold">{data ? formatCents(data.total_cents) : '…'}</div>
@@ -47,6 +55,7 @@ export function MoneyPage() {
                 <span className="font-semibold text-brand"> · semaine du {weekFormat.format(new Date(`${s.week_start}T00:00:00`))}</span>
               )}
             </div>
+            <StatementButton settlement={s} />
           </div>
           <div className="w-36">
             <ConfirmButton
@@ -75,6 +84,7 @@ export function MoneyPage() {
             <div className="text-lg text-muted">
               {formatCents(s.amount_cents)} · payé {s.paid_at ? paidFormat.format(new Date(s.paid_at)) : ''}
             </div>
+            <StatementButton settlement={s} />
           </div>
         </div>
       ))}
@@ -84,5 +94,17 @@ export function MoneyPage() {
         </button>
       )}
     </ButcherPage>
+  )
+}
+
+function StatementButton({ settlement }: { settlement: Settlement }) {
+  return (
+    <PdfButton
+      path={`/settlements/${settlement.id}/statement`}
+      filename={`releve-${settlement.week_start}.pdf`}
+      label="Relevé PDF"
+      ariaLabel={`Relevé PDF de ${settlement.customer.name}`}
+      className="h-12 text-lg text-brand"
+    />
   )
 }

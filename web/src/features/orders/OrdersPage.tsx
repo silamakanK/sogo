@@ -7,6 +7,7 @@ import { describeSlot } from '../cart/slots'
 import { useAuth } from '../auth/AuthContext'
 import { useOrders, useReorder } from './api'
 import { BalanceCard } from './BalanceCard'
+import { PdfButton } from '../../components/PdfButton'
 import { TONE_CLASSES, isFinal, orderSummary, progressSteps, statusBadge } from './status'
 
 const shortDate = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' })
@@ -71,6 +72,15 @@ export function OrdersPage() {
                       {formatCents(order.total_cents)}
                     </div>
                   </div>
+                  {(order.status === 'delivered' || order.status === 'picked_up') && (
+                    <PdfButton
+                      path={`/orders/${order.id}/invoice`}
+                      filename={`facture-commande-${order.id}.pdf`}
+                      label="Facture"
+                      ariaLabel={`Facture de la commande n° ${order.id}`}
+                      className="h-11 px-2 text-sm text-brand"
+                    />
+                  )}
                   <button
                     type="button"
                     onClick={() => reorder.mutate(order.id)}

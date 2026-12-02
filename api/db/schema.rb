@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_090001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_100001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -40,6 +40,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_090001) do
     t.index ["client_id", "butcher_id"], name: "index_conversations_on_client_id_and_butcher_id", unique: true
     t.index ["client_id"], name: "index_conversations_on_client_id"
     t.index ["last_message_at"], name: "index_conversations_on_last_message_at"
+  end
+
+  create_table "invoice_sequences", force: :cascade do |t|
+    t.integer "year", null: false
+    t.integer "last_number", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["year"], name: "index_invoice_sequences_on_year", unique: true
   end
 
   create_table "messages", force: :cascade do |t|
@@ -82,6 +90,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_090001) do
     t.text "note"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "invoice_number"
+    t.datetime "invoiced_at"
+    t.index ["invoice_number"], name: "index_orders_on_invoice_number", unique: true
     t.index ["requested_for"], name: "index_orders_on_requested_for"
     t.index ["settlement_id"], name: "index_orders_on_settlement_id"
     t.index ["status"], name: "index_orders_on_status"

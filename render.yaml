@@ -47,6 +47,17 @@ services:
         value: "10"
       - key: TZ
         value: Europe/Paris
+      # Printed on invoices (SIRET is required on a French invoice).
+      - key: SHOP_NAME
+        sync: false
+      - key: SHOP_ADDRESS
+        sync: false
+      - key: SHOP_PHONE
+        sync: false
+      - key: SHOP_SIRET
+        sync: false
+      - key: VAT_RATE
+        value: "5.5"
       # Optional: voice assistant and WhatsApp. Leave empty to switch them off.
       - key: GEMINI_API_KEY
         sync: false

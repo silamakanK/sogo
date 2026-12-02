@@ -5,9 +5,21 @@ Application de commande et de gestion de stock pour une boucherie qui vend **au 
 - **Clients** (restaurants, particuliers) : catalogue, panier, livraison ou retrait, suivi de commande en direct, chat avec le boucher.
 - **Boucher** (seul, interface très simple) : commandes du jour, stock et arrivages, tournée de livraison, encaissements hebdomadaires des restaurants, catalogue et prix.
 
-> État : **sprint 5**. Assistant vocal « Parler à Sogo » et WhatsApp en plus du sprint 4. Espace client (catalogue, panier, commandes et statuts en direct, solde de la semaine, chat) et espace boucher (Aujourd'hui, commandes, stock et arrivages, tournée, argent, produits et prix, clients, messages, alertes en direct).
+> État : **sprint 6 (finitions)**. Factures PDF et relevés hebdomadaires, statistiques du boucher, application installable (PWA), tests de bout en bout, en plus de l'assistant vocal, de WhatsApp et des espaces client et boucher.
 
-![Écran de connexion](docs/screenshots/connexion.png)
+| Connexion | Catalogue | Panier | Mes commandes |
+| --- | --- | --- | --- |
+| <img src="docs/screenshots/connexion.png" width="200" alt="Écran de connexion"> | <img src="docs/screenshots/catalogue.png" width="200" alt="Catalogue avec les formats de sac"> | <img src="docs/screenshots/panier.png" width="200" alt="Panier, livraison ou retrait"> | <img src="docs/screenshots/commandes.png" width="200" alt="Commandes en cours et solde de la semaine"> |
+
+| Boucher : Aujourd'hui | Commandes | Stock | Tournée |
+| --- | --- | --- | --- |
+| <img src="docs/screenshots/boucher-aujourdhui.png" width="200" alt="Tuiles à préparer, à livrer, à encaisser"> | <img src="docs/screenshots/boucher-commandes.png" width="200" alt="Commandes à préparer avec les actions"> | <img src="docs/screenshots/boucher-stock.png" width="200" alt="Stock par format"> | <img src="docs/screenshots/boucher-tournee.png" width="200" alt="Tournée du jour"> |
+
+| Argent | Statistiques | Ventes et clients |
+| --- | --- | --- |
+| <img src="docs/screenshots/boucher-argent.png" width="200" alt="Soldes des restaurants"> | <img src="docs/screenshots/boucher-stats.png" width="200" alt="Chiffre d'affaires et indicateurs"> | <img src="docs/screenshots/boucher-stats-graphique.png" width="200" alt="Ventes par jour et part des restaurants"> |
+
+Les captures sont prises automatiquement sur les données de démo : `cd web && npm run screenshots`.
 
 ## Lancer le projet
 
@@ -90,6 +102,10 @@ sogo/
 | GET, POST | `/api/v1/orders` | Client (ses commandes uniquement) |
 | GET | `/api/v1/orders/:id` | Client propriétaire |
 | POST | `/api/v1/orders/:id/reorder` | Client propriétaire |
+| GET | `/api/v1/orders/:id/invoice` | Client propriétaire ou boucher : facture PDF d'une commande livrée ou retirée |
+| GET | `/api/v1/settlements/:id/statement` | Restaurant concerné ou boucher : relevé hebdomadaire PDF |
+| GET | `/api/v1/butcher/stats?period=week\|month\|year` | Boucher : chiffre d'affaires, commandes, sacs, meilleurs produits et clients |
+| PATCH | `/api/v1/me/password` | Connecté : changer son mot de passe (déconnecte les autres appareils) |
 | GET | `/api/v1/butcher/today` | Boucher : à préparer, à livrer, à encaisser, alertes de stock |
 | GET | `/api/v1/butcher/orders?view=a_preparer\|pretes\|terminees` | Boucher (client, téléphone, actions possibles) |
 | PATCH | `/api/v1/butcher/orders/:id/transition` | Boucher (`event` : validate, refuse, order_from_supplier, receive, mark_ready, deliver, pick_up, cancel) |
@@ -156,6 +172,34 @@ Sans clés (`.env`), l'application fonctionne normalement : le bouton vocal indi
 
 `SettlementReminderJob` tourne le **samedi à 8 h (Europe/Paris)** via sidekiq-cron (`api/config/schedule.yml`). Il rappelle au boucher le total à encaisser auprès des restaurants. Un restaurant livré après « Encaissé » repart sur le solde de la semaine suivante.
 
+### Factures et relevés
+
+- **Facture** : chaque commande livrée ou retirée reçoit un **numéro continu par année** (`2026-000042`), attribué dans la même transaction que la remise (compteur `invoice_sequences` verrouillé, sans trou ni doublon). Le client la télécharge dans « Mes commandes », le boucher dans « Commandes → Terminées ».
+- **Relevé hebdomadaire** : la liste des commandes d'un restaurant sur une semaine, avec les numéros de facture et le total. Le restaurant le télécharge depuis son solde, le boucher depuis « Argent ».
+- Générés par Prawn (`Invoices::OrderPdf`, `Invoices::StatementPdf`). Les prix sont TTC, avec le détail HT et TVA (5,5 % par défaut sur la viande). Les mentions obligatoires entre professionnels (escompte, pénalités de retard, indemnité de 40 €) sont ajoutées pour les restaurants.
+- Coordonnées de la boutique à renseigner pour des factures conformes :
+
+| Variable | Exemple |
+| --- | --- |
+| `SHOP_NAME` | `Boucherie Diallo` |
+| `SHOP_ADDRESS` | `12 rue de Belleville, 75020 Paris` |
+| `SHOP_PHONE` | `01 23 45 67 89` |
+| `SHOP_SIRET` | `123 456 789 00012` (obligatoire sur une facture) |
+| `SHOP_VAT_NUMBER` | Numéro de TVA intracommunautaire, si la boutique en a un |
+| `VAT_RATE` | `5.5` par défaut. `0` pour une micro-entreprise en franchise de TVA : la facture porte alors « TVA non applicable, article 293 B du CGI ». |
+
+### Statistiques
+
+« Argent → Statistiques » : chiffre d'affaires de la semaine, du mois ou de l'année comparé à la période précédente, nombre de commandes, panier moyen, sacs vendus, bêtes entières, ventes par jour (ou par mois), part des restaurants et des particuliers, meilleurs produits et meilleurs clients. Seules les commandes livrées ou retirées comptent. Logique dans `Butcher::Stats`.
+
+### Application installable (PWA)
+
+Sogo s'installe sur l'écran d'accueil du téléphone (`vite-plugin-pwa`) :
+
+- **Android, Chrome, Edge** : bouton « Installer l'application sur ce téléphone » dans « Mon compte » et en bas de l'écran Aujourd'hui du boucher.
+- **iPhone** : Safari n'a pas de bouton d'installation, l'application affiche la marche à suivre (Partager, puis « Sur l'écran d'accueil »).
+- Le service worker garde en cache l'application (écrans, images, polices), **jamais les données** de l'API. Quand une nouvelle version est en ligne, un bandeau propose « Mettre à jour » au lieu de recharger la page en pleine commande.
+
 ## Mise en ligne (Vercel + Render + Neon)
 
 | Élément | Hébergeur | Fichier |
@@ -188,6 +232,7 @@ Render et Vercel déploient depuis la branche `main`.
 | `DATABASE_URL` | La chaîne de connexion Neon |
 | `CORS_ORIGINS` | L'adresse Vercel, par exemple `https://sogo.vercel.app`. Tu peux la remplir après l'étape 4. |
 | `BUTCHER_NAME`, `BUTCHER_PHONE`, `BUTCHER_PASSWORD` | Le compte du boucher, créé au premier démarrage s'il n'existe pas encore. Choisis un vrai mot de passe. |
+| `SHOP_NAME`, `SHOP_ADDRESS`, `SHOP_PHONE`, `SHOP_SIRET` | Les coordonnées imprimées sur les factures (voir « Factures et relevés ») |
 | `GEMINI_API_KEY` | Facultatif : l'assistant vocal |
 | `WHATSAPP_*` | Facultatif : les notifications WhatsApp |
 
@@ -224,6 +269,18 @@ docker compose exec web npm run lint
 docker compose exec web npm run typecheck
 ```
 
+### Tests de bout en bout (Playwright)
+
+```bash
+cd web
+npm run e2e          # parcours complets dans un vrai navigateur
+npm run screenshots  # met à jour les captures du README (docs/screenshots)
+```
+
+Ils tournent sur une **pile séparée** : une API sur le port 3100 (service `api-e2e`, profil Docker Compose `e2e`) avec sa propre base `sogo_e2e`, remise aux données de démo avant chaque lancement (`sogo:e2e_reset`, qui refuse toute autre base), et le front sur le port 5174. Tes données de développement ne sont jamais touchées. En local, Playwright utilise le Chrome installé. Pour arrêter la pile de test : `docker compose stop api-e2e`.
+
+Scénarios couverts : un particulier commande, le boucher valide et le client voit le statut changer en direct, puis la commande est retirée et la facture téléchargée ; le boucher refuse une commande en deux touches ; un restaurant télécharge son relevé et le boucher consulte ses statistiques.
+
 ## Feuille de route
 
 | Sprint | Objectif | État |
@@ -233,4 +290,4 @@ docker compose exec web npm run typecheck
 | 3 | Espace boucher : Aujourd'hui, transitions, stock, alertes | fait |
 | 4 | Tournée, soldes restaurants, chat et statuts en direct, produits et clients | fait |
 | 5 | Assistant vocal et WhatsApp (V2) | fait (clés à configurer) |
-| 6 | Factures PDF, stats, PWA, tests de bout en bout | à venir |
+| 6 | Factures PDF, stats, PWA, tests de bout en bout | fait |

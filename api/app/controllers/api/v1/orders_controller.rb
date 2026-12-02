@@ -29,6 +29,15 @@ module Api
         render_result(Orders::Reorder.call(order: order, requested_for: params[:requested_for]))
       end
 
+      # GET /api/v1/orders/:id/invoice — PDF, for the customer and the butcher, once delivered or picked up.
+      def invoice
+        order = policy_scope(Order).find(params[:id])
+        authorize order
+        Invoices::Number.assign!(order)
+        pdf = Invoices::OrderPdf.new(order.reload)
+        send_data pdf.render, filename: pdf.filename, type: "application/pdf", disposition: "inline"
+      end
+
       private
 
       def order_params

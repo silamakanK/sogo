@@ -16,6 +16,7 @@ import { RoutePage } from '../features/butcher/RoutePage'
 import { ButcherOrdersPage } from '../features/butcher/OrdersPage'
 import { StockPage } from '../features/butcher/StockPage'
 import { TodayPage } from '../features/butcher/TodayPage'
+import { StatsPage } from '../features/butcher/StatsPage'
 import { ButcherLayout } from '../layouts/ButcherLayout'
 import { GuestOnly, RequireRole } from './guards'
 
@@ -38,6 +39,7 @@ export function AppRoutes() {
         <Route path="stock/arrivage" element={<ArrivalPage />} />
         <Route path="tournee" element={<RoutePage />} />
         <Route path="argent" element={<MoneyPage />} />
+        <Route path="argent/stats" element={<StatsPage />} />
         <Route path="produits" element={<ProductsPage />} />
         <Route path="clients" element={<CustomersPage />} />
         <Route path="messages" element={<ButcherMessagesPage />} />
