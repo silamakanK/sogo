@@ -2,8 +2,8 @@ require "base64"
 require "net/http"
 
 module Voice
-  # Turns the butcher's request (typed text or a recording) into one structured
-  # action with Google Gemini, in a single call: Gemini listens to the audio itself,
+  # Turns the butcher's request (typed text or a recording) into a list of structured
+  # actions (one per request in the sentence) with Google Gemini, in a single call: Gemini listens to the audio itself,
   # so no separate speech-to-text service is needed. The output is constrained by a
   # JSON schema; Voice::Action then checks it against the database before anything
   # is shown or executed.
@@ -96,16 +96,17 @@ module Voice
       JSON.parse(text)
     end
 
-    def not_understood = { "action" => "unknown", "explanation" => "Je ne peux pas traiter cette demande." }
+    def not_understood = { "actions" => [ { "action" => "unknown" } ], "explanation" => "Je ne peux pas traiter cette demande." }
 
     nullable = ->(type, **extra) { { type: type, nullable: true, **extra } }
 
-    SCHEMA = {
+    MAX_ACTIONS = 10
+
+    ACTION_SCHEMA = {
       type: "OBJECT",
-      required: %w[transcript action bag_format_id product_id quantity price_euros order_id event customer_id explanation],
-      propertyOrdering: %w[transcript action bag_format_id product_id quantity price_euros order_id event customer_id explanation],
+      required: %w[action bag_format_id product_id quantity price_euros order_id event customer_id],
+      propertyOrdering: %w[action bag_format_id product_id quantity price_euros order_id event customer_id],
       properties: {
-        transcript: { type: "STRING", description: "Ce que le boucher a dit, mot pour mot." },
         action: { type: "STRING", enum: ACTIONS },
         bag_format_id: nullable.call("INTEGER"),
         product_id: nullable.call("INTEGER"),
@@ -113,7 +114,17 @@ module Voice
         price_euros: nullable.call("NUMBER"),
         order_id: nullable.call("INTEGER"),
         event: nullable.call("STRING", enum: Orders::Transition::EVENTS.keys),
-        customer_id: nullable.call("INTEGER"),
+        customer_id: nullable.call("INTEGER")
+      }
+    }.freeze
+
+    SCHEMA = {
+      type: "OBJECT",
+      required: %w[transcript actions explanation],
+      propertyOrdering: %w[transcript actions explanation],
+      properties: {
+        transcript: { type: "STRING", description: "Ce que le boucher a dit, mot pour mot." },
+        actions: { type: "ARRAY", items: ACTION_SCHEMA, minItems: 1, maxItems: MAX_ACTIONS },
         explanation: { type: "STRING" }
       }
     }.freeze
@@ -123,15 +134,19 @@ module Voice
 
       Dans transcript, recopie ce que le boucher a dit, mot pour mot.
 
-      Choisis UNE action parmi :
+      Une phrase peut contenir PLUSIEURS demandes (« j'ai reçu 5 sacs de côtes de 10 kg et 3 sacs de haché de 5 kg », « valide les commandes 12 et 14 », « le gigot de 5 kilos passe à 72 euros et celui de 10 à 140 »). Mets alors une entrée par demande dans actions, dans l'ordre où il les dit (#{MAX_ACTIONS} au plus). Un même produit dans deux formats donne deux entrées.
+
+      Chaque entrée de actions est UNE de ces actions :
       - add_stock : il a reçu des sacs. bag_format_id + quantity (nombre de sacs reçus).
       - set_stock : il a recompté et donne le vrai nombre de sacs. bag_format_id + quantity (nombre total compté).
       - update_price : nouveau prix en euros. bag_format_id pour un sac, ou product_id pour une bête entière, + price_euros.
       - order_transition : faire avancer une commande. order_id + event (validate = valider, refuse = refuser, order_from_supplier = commandée au fournisseur, receive = reçue du fournisseur, mark_ready = prête, deliver = livrée, pick_up = retirée en boutique, cancel = annuler).
       - pay_settlement : un restaurant a payé son solde. customer_id.
-      - unknown : la demande ne correspond à aucune action, est ambiguë (plusieurs produits ou commandes possibles, format non précisé), demande plusieurs actions à la fois, ou l'enregistrement est inaudible.
+      - unknown : la demande ne correspond à aucune action ou est ambiguë (plusieurs produits ou commandes possibles, format non précisé), ou l'enregistrement est inaudible.
 
-      Utilise uniquement les identifiants présents dans les données fournies. N'invente jamais un identifiant ni une quantité. Mets null dans les champs qui ne servent pas à l'action choisie. Dans explanation, écris une phrase courte en français : ce que tu as compris, ou pour unknown, ce qu'il manque pour comprendre.
+      Si UNE SEULE partie de la phrase est ambiguë, ne devine pas : renvoie une seule entrée unknown et explique dans explanation ce qu'il manque (par exemple « Quel format pour le haché : 5, 10 ou 20 kg ? »).
+
+      Utilise uniquement les identifiants présents dans les données fournies. N'invente jamais un identifiant ni une quantité. Mets null dans les champs qui ne servent pas à l'action. Dans explanation, écris une phrase courte en français : ce que tu as compris, ou ce qu'il manque pour comprendre.
     PROMPT
   end
 end

@@ -11,7 +11,25 @@ module Voice
       @data = data.to_h.stringify_keys
     end
 
+    KNOWN = %w[add_stock set_stock update_price order_transition pay_settlement].freeze
+
     def type = data["action"]
+    def unknown? = !KNOWN.include?(type)
+    def arrival? = type == "add_stock"
+
+    # For Voice::Plan: all arrivals of one sentence are recorded as a single stock movement.
+    def arrival_item = { bag_format_id: bag_format!.id, quantity: quantity!(1..500) }
+    def arrival_result = "Stock mis à jour : #{label(bag_format!.reload)} = #{bags(bag_format!.stock_quantity)}"
+
+    # Two requests of one sentence must not touch the same thing (two prices for one bag…).
+    def conflict
+      case type
+      when "add_stock", "set_stock" then [ "stock:#{data['bag_format_id']}", "Deux demandes pour le stock du même format" ]
+      when "update_price" then [ "price:#{data['bag_format_id'] || "p#{data['product_id']}"}", "Deux prix pour le même produit" ]
+      when "order_transition" then [ "order:#{data['order_id']}", "Deux demandes pour la commande n° #{data['order_id']}" ]
+      when "pay_settlement" then [ "pay:#{data['customer_id']}", "Le même restaurant est encaissé deux fois" ]
+      end
+    end
 
     # French sentence shown on the confirmation screen. Raises Invalid.
     def summary
@@ -45,9 +63,8 @@ module Voice
       summary # re-validate against the current state
       case type
       when "add_stock"
-        result = Stock::AddArrival.call(items: [ { bag_format_id: bag_format!.id, quantity: quantity!(1..500) } ], note: "Arrivage (vocal)")
-        check!(result.error)
-        "Stock mis à jour : #{label(bag_format!.reload)} = #{bags(bag_format!.stock_quantity)}"
+        check!(Stock::AddArrival.call(items: [ arrival_item ], note: "Arrivage (vocal)").error)
+        arrival_result
       when "set_stock"
         result = Stock::Adjust.call(bag_format_id: bag_format!.id, counted: quantity!(0..10_000), note: "Correction (vocal)")
         check!(result.error)

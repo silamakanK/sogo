@@ -14,10 +14,10 @@ module Voice
       data = data.except("transcript")
       return Result.new(error: "Je n'ai rien entendu, réessayez") if transcript.blank?
 
-      action = Action.new(data)
-      command = user.voice_commands.new(transcript: transcript, action: action.data)
+      plan = Plan.new(data)
+      command = user.voice_commands.new(transcript: transcript, action: plan.data)
       begin
-        command.summary = action.summary
+        command.summary = plan.summary
         command.status = :proposed
       rescue Action::Invalid => e
         command.status = :not_understood

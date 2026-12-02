@@ -8,13 +8,13 @@ RSpec.describe Voice::Interpreter, :gemini do
 
     result = described_class.call(text: "ajoute dix sacs de côtes de dix kilos")
 
-    expect(result).to include("action" => "add_stock", "quantity" => 10)
+    expect(result["actions"].sole).to include("action" => "add_stock", "quantity" => 10)
     expect(WebMock).to(have_requested(:post, %r{models/gemini-3\.5-flash-lite:generateContent}).with do |request|
       body = JSON.parse(request.body)
       text = body.dig("contents", 0, "parts").pluck("text").join("\n")
       request.headers["X-Goog-Api-Key"] == "test-key" &&
         body.dig("generationConfig", "responseMimeType") == "application/json" &&
-        body.dig("generationConfig", "responseSchema", "properties", "action", "enum").include?("order_transition") &&
+        body.dig("generationConfig", "responseSchema", "properties", "actions", "items", "properties", "action", "enum").include?("order_transition") &&
         text.include?("Côtes d'agneau, sac de 10 kg") && text.include?("ajoute dix sacs")
     end)
   end
@@ -38,7 +38,7 @@ RSpec.describe Voice::Interpreter, :gemini do
 
   it "treats a safety block as not understood" do
     stub_gemini({ action: "add_stock" }, finish_reason: "SAFETY")
-    expect(described_class.call(text: "…")["action"]).to eq("unknown")
+    expect(described_class.call(text: "…")["actions"].sole["action"]).to eq("unknown")
   end
 
   it "falls back on the next model when Google retired or saturated the first one" do
@@ -46,10 +46,10 @@ RSpec.describe Voice::Interpreter, :gemini do
     stub_request(:post, %r{models/gemini-flash-lite-latest:}).to_return(status: 503, body: "{}")
     stub_request(:post, %r{models/gemini-flash-latest:}).to_return(
       status: 200, headers: { "Content-Type" => "application/json" },
-      body: { candidates: [ { content: { parts: [ { text: { action: "unknown", explanation: "?" }.to_json } ] }, finishReason: "STOP" } ] }.to_json
+      body: { candidates: [ { content: { parts: [ { text: { actions: [ { action: "unknown" } ], explanation: "?" }.to_json } ] }, finishReason: "STOP" } ] }.to_json
     )
 
-    expect(described_class.call(text: "x")["action"]).to eq("unknown")
+    expect(described_class.call(text: "x")["actions"].sole["action"]).to eq("unknown")
   end
 
   it "says it is busy when every model is over quota" do

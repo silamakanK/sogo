@@ -1,18 +1,20 @@
 module ExternalApis
   GEMINI_URL = %r{\Ahttps://generativelanguage\.googleapis\.com/v1beta/models/[\w.-]+:generateContent\z}
 
-  # Stubs Gemini generateContent: it "answers" with the given action as structured JSON.
+  # Stubs Gemini generateContent. stub_gemini(action: "add_stock", quantity: 2) answers one action;
+  # stub_gemini(actions: [{...}, {...}]) several. transcript/explanation go at the top level.
   def stub_gemini(action = {}, finish_reason: "STOP", **fields)
-    action = action.merge(fields)
-    defaults = { "transcript" => "", "bag_format_id" => nil, "product_id" => nil, "quantity" => nil, "price_euros" => nil,
-                 "order_id" => nil, "event" => nil, "customer_id" => nil, "explanation" => "Compris" }
+    fields = action.merge(fields).stringify_keys
+    top = fields.extract!("transcript", "explanation")
+    empty = { "bag_format_id" => nil, "product_id" => nil, "quantity" => nil, "price_euros" => nil,
+              "order_id" => nil, "event" => nil, "customer_id" => nil }
+    list = fields.key?("actions") ? fields["actions"] : [ fields ]
+    answer = { "transcript" => top["transcript"] || "", "explanation" => top["explanation"] || "Compris",
+               "actions" => list.map { |a| empty.merge(a.stringify_keys) } }
     stub_request(:post, GEMINI_URL).to_return(
       status: 200,
       headers: { "Content-Type" => "application/json" },
-      body: {
-        candidates: [ { content: { role: "model", parts: [ { text: defaults.merge(action.stringify_keys).to_json } ] },
-                        finishReason: finish_reason } ]
-      }.to_json
+      body: { candidates: [ { content: { role: "model", parts: [ { text: answer.to_json } ] }, finishReason: finish_reason } ] }.to_json
     )
   end
 

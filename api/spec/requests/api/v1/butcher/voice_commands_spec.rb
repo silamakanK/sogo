@@ -69,3 +69,24 @@ RSpec.describe "Voice commands API" do
     expect(json["error"]).to eq("L'assistant vocal n'est pas encore configuré")
   end
 end
+
+RSpec.describe "Voice commands API (several requests)", :gemini do
+  let(:butcher) { create(:user, :butcher) }
+  let(:chops) { create(:bag_format, product: create(:product, name: "Côtes d'agneau"), weight_kg: 10, stock_quantity: 3) }
+  let(:mince) { create(:bag_format, product: create(:product, name: "Viande hachée"), weight_kg: 5, stock_quantity: 1) }
+
+  it "proposes one numbered step per request and runs them all on confirmation" do
+    stub_gemini(actions: [ { action: "add_stock", bag_format_id: chops.id, quantity: 5 },
+                           { action: "add_stock", bag_format_id: mince.id, quantity: 3 } ])
+
+    post "/api/v1/butcher/voice_commands", params: { text: "j'ai reçu 5 sacs de côtes de 10 et 3 de haché de 5" },
+                                           headers: auth_headers(butcher), as: :json
+
+    command = json["voice_command"]
+    expect(command["steps"]).to eq([ "Ajouter 5 sacs de Côtes d'agneau 10 kg au stock (3 → 8)",
+                                     "Ajouter 3 sacs de Viande hachée 5 kg au stock (1 → 4)" ])
+    post "/api/v1/butcher/voice_commands/#{command['id']}/confirm", headers: auth_headers(butcher)
+    expect(json.dig("voice_command", "status")).to eq("executed")
+    expect([ chops.reload.stock_quantity, mince.reload.stock_quantity ]).to eq([ 8, 4 ])
+  end
+end

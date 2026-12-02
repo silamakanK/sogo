@@ -25,7 +25,7 @@ export function VoiceAssistant() {
         </span>
         Parler à Sogo
       </button>
-      <p className="text-center text-lg text-muted">Ex. : « ajoute 10 sacs de côtes de 10 kilos »</p>
+      <p className="text-center text-lg text-muted">Ex. : « j'ai reçu 10 sacs de côtes de 10 kilos et 4 sacs de haché de 5 »</p>
       {open && <VoiceSheet onClose={() => setOpen(false)} />}
     </>
   )
@@ -103,8 +103,18 @@ function VoiceSheet({ onClose }: { onClose: () => void }) {
         {done ? (
           <>
             <p role="status" className="rounded-2xl bg-[#DCEBE2] p-4 font-semibold text-success">
-              {done.status === 'executed' ? `C'est fait. ${done.result ?? ''}` : 'Annulé, rien n’a été changé.'}
+              {done.status === 'executed' ? "C'est fait." : 'Annulé, rien n’a été changé.'}
             </p>
+            {done.status === 'executed' && done.result && (
+              <ul className="flex flex-col gap-1.5 rounded-2xl bg-white p-4">
+                {done.result.split('\n').map((line) => (
+                  <li key={line} className="flex gap-2">
+                    <span className="text-success" aria-hidden="true">✓</span>
+                    {line}
+                  </li>
+                ))}
+              </ul>
+            )}
             <Button onClick={onClose} className="h-16 text-lg">Fermer</Button>
           </>
         ) : proposal?.status === 'proposed' ? (
@@ -112,7 +122,18 @@ function VoiceSheet({ onClose }: { onClose: () => void }) {
             <p className="text-muted">Vous avez dit : « {proposal.transcript} »</p>
             <div className="rounded-2xl border-2 border-brand bg-white p-4">
               <div className="text-base font-semibold tracking-wide text-brand">JE VAIS FAIRE :</div>
-              <div className="text-xl font-bold">{proposal.summary}</div>
+              {(proposal.steps?.length ?? 0) > 1 ? (
+                <ol className="mt-1 flex flex-col gap-2" aria-label="Actions proposées">
+                  {proposal.steps!.map((step, index) => (
+                    <li key={step} className="flex gap-3 text-xl font-bold">
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand text-base text-white">{index + 1}</span>
+                      <span>{step}</span>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <div className="text-xl font-bold">{proposal.summary}</div>
+              )}
             </div>
             <FormError message={decision.error?.message} />
             <button
@@ -121,7 +142,7 @@ function VoiceSheet({ onClose }: { onClose: () => void }) {
               onClick={() => decision.mutate({ id: proposal.id, decision: 'confirm' })}
               className="h-16 rounded-2xl bg-success text-xl font-bold text-white disabled:opacity-50"
             >
-              Confirmer
+              {(proposal.steps?.length ?? 0) > 1 ? `Tout confirmer (${proposal.steps!.length})` : 'Confirmer'}
             </button>
             <button
               type="button"
@@ -137,7 +158,7 @@ function VoiceSheet({ onClose }: { onClose: () => void }) {
             {proposal?.status === 'not_understood' && (
               <div role="alert" className="rounded-2xl bg-[#FBEFD6] p-4 text-[#7A4E0B]">
                 <div className="text-muted">Vous avez dit : « {proposal.transcript} »</div>
-                <div className="font-semibold">{proposal.result}</div>
+                <div className="font-semibold whitespace-pre-line">{proposal.result}</div>
               </div>
             )}
             <FormError message={micError ?? command.error?.message} />

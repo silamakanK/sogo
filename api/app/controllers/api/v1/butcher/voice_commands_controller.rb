@@ -19,8 +19,8 @@ module Api
         def confirm
           command = proposed_command
           begin
-            command.update!(status: :executed, result: Voice::Action.new(command.action).execute!, executed_at: Time.current)
-          rescue Voice::Action::Invalid => e
+            command.update!(status: :executed, result: Voice::Plan.new(command.action).execute!, executed_at: Time.current)
+          rescue Voice::Plan::Invalid => e
             command.update!(status: :failed, result: e.message)
             return render_error(:unprocessable_content, e.message)
           end

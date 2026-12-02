@@ -48,7 +48,29 @@ describe('Parler à Sogo', () => {
     expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/confirm'))).toBe(false)
 
     await userEvent.click(within(dialog).getByRole('button', { name: 'Confirmer' }))
-    expect(await within(dialog).findByRole('status')).toHaveTextContent("C'est fait. Stock mis à jour : Côtes d'agneau 10 kg = 13 sacs")
+    expect(await within(dialog).findByRole('status')).toHaveTextContent("C'est fait.")
+    expect(within(dialog).getByText("Stock mis à jour : Côtes d'agneau 10 kg = 13 sacs")).toBeInTheDocument()
+  })
+
+  it('lists several requests of one sentence and confirms them together', async () => {
+    const steps = ["Ajouter 5 sacs de Côtes d'agneau 10 kg au stock (3 → 8)", 'Ajouter 3 sacs de Viande hachée 5 kg au stock (1 → 4)']
+    const several = { ...proposal, summary: steps.join('\n'), steps }
+    vi.stubGlobal('fetch', mockApi({
+      'GET /auth/me': { user: butcher },
+      'GET /butcher/today': today,
+      'POST /butcher/voice_commands': () => jsonResponse({ voice_command: several }, 201),
+      'POST /butcher/voice_commands/7/confirm': () =>
+        jsonResponse({ voice_command: { ...several, status: 'executed', result: "Stock mis à jour : Côtes d'agneau 10 kg = 8 sacs\nStock mis à jour : Viande hachée 5 kg = 4 sacs" } }),
+    }))
+    renderWithProviders(<AppRoutes />, { route: '/boucher' })
+
+    const dialog = await openAssistantAndType("j'ai reçu 5 sacs de côtes et 3 de haché")
+    const list = await within(dialog).findByRole('list', { name: 'Actions proposées' })
+    expect(within(list).getAllByRole('listitem').map((li) => li.textContent)).toEqual([`1${steps[0]}`, `2${steps[1]}`])
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Tout confirmer (2)' }))
+    expect(await within(dialog).findByText('Stock mis à jour : Viande hachée 5 kg = 4 sacs')).toBeInTheDocument()
+    expect(within(dialog).getByText("Stock mis à jour : Côtes d'agneau 10 kg = 8 sacs")).toBeInTheDocument()
   })
 
   it('explains what is missing when it did not understand', async () => {

@@ -169,6 +169,8 @@ export interface VoiceCommand {
   transcript: string
   status: 'proposed' | 'not_understood' | 'executed' | 'cancelled' | 'failed'
   summary: string | null
+  /** one line per request of the sentence */
+  steps?: string[]
   result: string | null
   executed_at: string | null
   created_at: string
