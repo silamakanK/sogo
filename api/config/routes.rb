@@ -24,6 +24,7 @@ Rails.application.routes.draw do
         resources :messages, only: %i[index create] do
           get :audio, on: :member
         end
+        resources :order_proposals, only: :create
       end
 
       namespace :me do
@@ -31,6 +32,7 @@ Rails.application.routes.draw do
       end
       patch "me", to: "me/profiles#update"
       patch "me/password", to: "me/passwords#update"
+      post "order_proposals/:id/answer", to: "order_proposals#answer", as: :order_proposal_answer
       get "settlements/:id/statement", to: "settlements#statement", as: :settlement_statement
 
       namespace :butcher do

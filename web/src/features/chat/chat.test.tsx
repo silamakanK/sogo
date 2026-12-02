@@ -10,7 +10,7 @@ const client: User = {
   id: 2, name: 'Le Petit Zinc', email: null, phone: '0611111111', role: 'client', client_type: 'restaurant', address: null, active: true,
 }
 const conversation: Conversation = {
-  id: 5, last_message_at: null, client: { id: 2, name: 'Le Petit Zinc', phone: '0611111111', client_type: 'restaurant' },
+  id: 5, last_message_at: null, client: { id: 2, name: 'Le Petit Zinc', phone: '0611111111', client_type: 'restaurant', address: null },
   last_message: null, unread_count: 0,
 }
 const message = (id: number, sender: number, text: string): Message => ({

@@ -49,6 +49,7 @@ export function ButcherChatPage() {
       subtitle={client ? (client.client_type === 'restaurant' ? 'Restaurant' : 'Particulier') : undefined}
       backTo="/boucher/messages"
       large
+      proposeOrder={client ? { clientAddress: client.address ?? null } : undefined}
     />
   )
 }

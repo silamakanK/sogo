@@ -13,6 +13,18 @@ module Orders
 
     def self.call(...) = new(...).call
 
+    # Same checks as a real order, nothing saved: returns the French error or nil.
+    def self.check(...) = new(...).check
+
+    def check
+      check_user!
+      build_lines
+      parse_requested_for
+      nil
+    rescue Invalid => e
+      e.message
+    end
+
     # items: [{ bag_format_id:, quantity: }] for bags, [{ product_id:, quantity: }] for whole animals.
     def initialize(user:, items:, fulfillment:, delivery_address: nil, requested_for: nil, note: nil)
       @user = user

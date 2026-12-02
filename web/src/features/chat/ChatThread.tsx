@@ -6,11 +6,13 @@ import { BackIcon } from '../../components/icons'
 import { MicIcon } from '../../components/icons/Mic'
 import { SendIcon } from '../../components/icons/Send'
 import { FormError } from '../../components/FormError'
-import { getConsumer } from '../../lib/cable'
+import { subscribe } from '../../lib/cable'
 import { canRecord, formatDuration, microphoneError, preferredAudioFormat } from '../../lib/recorder'
 import { useVisibleViewport } from '../../lib/viewport'
 import { useAuth } from '../auth/AuthContext'
-import { appendMessage, useMessages, useSendMessage } from './api'
+import { appendMessage, replaceMessage, useMessages, useSendMessage } from './api'
+import { OrderProposalCard } from './OrderProposalCard'
+import { ProposeOrderSheet } from './ProposeOrderSheet'
 import { VoiceMessage } from './VoiceMessage'
 
 const MAX_VOICE_SECONDS = 180
@@ -32,34 +34,35 @@ function dayLabel(iso: string) {
  * The screen is sized on the part visible above the keyboard, so the messages and the
  * input always stay on screen together.
  */
-export function ChatThread({ conversationId, title, subtitle, backTo, large = false }: {
+export function ChatThread({ conversationId, title, subtitle, backTo, large = false, proposeOrder }: {
   conversationId: number
   title: string
   subtitle?: string
   backTo: string
   large?: boolean
+  /** Butcher side: lets him prepare an order for this client from the chat. */
+  proposeOrder?: { clientAddress: string | null }
 }) {
   const { user } = useAuth()
   const queryClient = useQueryClient()
   const thread = useMessages(conversationId)
   const send = useSendMessage(conversationId)
   const [draft, setDraft] = useState('')
+  const [proposing, setProposing] = useState(false)
   const list = useRef<HTMLDivElement>(null)
   const nearBottom = useRef(true)
   const viewport = useVisibleViewport()
   const messages = thread.data?.messages ?? []
 
-  useEffect(() => {
-    const consumer = getConsumer()
-    if (!consumer) return
-    const subscription = consumer.subscriptions.create(
-      { channel: 'ConversationChannel', conversation_id: conversationId },
-      { received: (data: { type: string; message: Message }) => data.type === 'message' && appendMessage(queryClient, data.message) },
-    )
-    return () => {
-      subscription.unsubscribe()
-    }
-  }, [conversationId, queryClient])
+  useEffect(
+    () =>
+      subscribe({ channel: 'ConversationChannel', conversation_id: conversationId }, (data) => {
+        const message = data.message as Message
+        if (data.type === 'message') appendMessage(queryClient, message)
+        if (data.type === 'message_updated') replaceMessage(queryClient, message)
+      }),
+    [conversationId, queryClient],
+  )
 
   // The page behind must not scroll while the chat fills the screen.
   useEffect(() => {
@@ -133,6 +136,14 @@ export function ChatThread({ conversationId, title, subtitle, backTo, large = fa
           const day = dayLabel(message.created_at)
           const showDay = day !== lastDay
           lastDay = day
+          if (message.order_proposal) {
+            return (
+              <div key={message.id} className="flex flex-col">
+                {showDay && <div className="my-2 text-center text-[13px] text-muted">{day}</div>}
+                <OrderProposalCard proposal={message.order_proposal} viewer={proposeOrder ? 'butcher' : 'client'} large={large} />
+              </div>
+            )
+          }
           return (
             <div key={message.id} className="flex flex-col">
               {showDay && <div className="my-2 text-center text-[13px] text-muted">{day}</div>}
@@ -170,12 +181,16 @@ export function ChatThread({ conversationId, title, subtitle, backTo, large = fa
         sending={send.isPending}
         error={send.error?.message}
         text={text}
+        onProposeOrder={proposeOrder ? () => setProposing(true) : undefined}
       />
+      {proposing && proposeOrder && (
+        <ProposeOrderSheet conversationId={conversationId} clientAddress={proposeOrder.clientAddress} onClose={() => setProposing(false)} />
+      )}
     </main>
   )
 }
 
-function Composer({ draft, setDraft, onSubmit, onFocus, onVoice, sending, error, text }: {
+function Composer({ draft, setDraft, onSubmit, onFocus, onVoice, sending, error, text, onProposeOrder }: {
   draft: string
   setDraft: (value: string) => void
   onSubmit: (event: FormEvent) => void
@@ -184,6 +199,7 @@ function Composer({ draft, setDraft, onSubmit, onFocus, onVoice, sending, error,
   sending: boolean
   error?: string
   text: string
+  onProposeOrder?: () => void
 }) {
   const [recording, setRecording] = useState(false)
   const [seconds, setSeconds] = useState(0)
@@ -262,6 +278,17 @@ function Composer({ draft, setDraft, onSubmit, onFocus, onVoice, sending, error,
         </div>
       ) : (
         <div className="flex items-center gap-2">
+          {onProposeOrder && (
+            <button
+              type="button"
+              onClick={onProposeOrder}
+              aria-label="Préparer une commande pour ce client"
+              title="Préparer une commande"
+              className={`${round} border-2 border-success bg-white text-success hover:bg-[#E4EDE7]`}
+            >
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z" /><path d="M12 8v6M9 11h6" /></svg>
+            </button>
+          )}
           <input
             value={draft}
             onChange={(e) => setDraft(e.target.value)}

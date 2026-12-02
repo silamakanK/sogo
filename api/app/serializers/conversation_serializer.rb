@@ -4,12 +4,18 @@ class ConversationSerializer
   attributes :id, :last_message_at
 
   one :client do
-    attributes :id, :name, :phone, :client_type
+    attributes :id, :name, :phone, :client_type, :address
   end
 
   attribute :last_message do |conversation|
     message = conversation.messages.last
-    message && { body: message.body.present? ? message.body.truncate(80) : "Message vocal", voice: message.audio_duration.present?, sender_id: message.sender_id, created_at: message.created_at }
+    next nil unless message
+
+    preview = if message.body.present? then message.body.truncate(80)
+    elsif message.audio_duration.present? then "Message vocal"
+    else "Commande proposée"
+    end
+    { body: preview, voice: message.audio_duration.present?, sender_id: message.sender_id, created_at: message.created_at }
   end
 
   attribute :unread_count do |conversation|

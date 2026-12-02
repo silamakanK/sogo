@@ -7,7 +7,7 @@ import { jsonResponse, mockApi, renderWithProviders } from '../../test/render'
 
 const client: User = { id: 2, name: 'Awa', email: null, phone: '0644444444', role: 'client', client_type: 'individual', address: null, active: true }
 const conversation: Conversation = {
-  id: 5, last_message_at: null, client: { id: 2, name: 'Awa', phone: '0644444444', client_type: 'individual' }, last_message: null, unread_count: 0,
+  id: 5, last_message_at: null, client: { id: 2, name: 'Awa', phone: '0644444444', client_type: 'individual', address: null }, last_message: null, unread_count: 0,
 }
 const voice = (id: number, sender: number, duration: number): Message => ({
   id, conversation_id: 5, sender_id: sender, body: null, audio_duration: duration, read_at: null, created_at: new Date().toISOString(),

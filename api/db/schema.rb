@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_150001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_160001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -76,6 +76,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_150001) do
     t.index ["product_id"], name: "index_order_items_on_product_id"
     t.check_constraint "quantity > 0", name: "order_items_quantity_positive"
     t.check_constraint "unit_price_cents >= 0", name: "order_items_price_positive"
+  end
+
+  create_table "order_proposals", force: :cascade do |t|
+    t.bigint "message_id", null: false
+    t.jsonb "items", default: [], null: false
+    t.string "fulfillment", null: false
+    t.string "delivery_address"
+    t.datetime "requested_for"
+    t.string "status", default: "pending", null: false
+    t.bigint "order_ids", default: [], null: false, array: true
+    t.datetime "answered_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["message_id"], name: "index_order_proposals_on_message_id", unique: true
   end
 
   create_table "orders", force: :cascade do |t|
@@ -202,6 +216,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_150001) do
   add_foreign_key "order_items", "bag_formats"
   add_foreign_key "order_items", "orders", on_delete: :cascade
   add_foreign_key "order_items", "products"
+  add_foreign_key "order_proposals", "messages", on_delete: :cascade
   add_foreign_key "orders", "settlements"
   add_foreign_key "orders", "users"
   add_foreign_key "settlements", "users"

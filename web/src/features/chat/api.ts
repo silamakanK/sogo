@@ -55,3 +55,40 @@ export function appendMessage(queryClient: ReturnType<typeof useQueryClient>, me
   )
   queryClient.invalidateQueries({ queryKey: ['conversations'] })
 }
+
+/** Replaces a message that changed (an order card was answered). */
+export function replaceMessage(queryClient: ReturnType<typeof useQueryClient>, message: Message) {
+  queryClient.setQueryData<MessagesData>(['messages', message.conversation_id], (data) =>
+    data ? { ...data, messages: data.messages.map((m) => (m.id === message.id ? message : m)) } : data,
+  )
+}
+
+export interface ProposalInput {
+  items: { bag_format_id?: number; product_id?: number; quantity: number }[]
+  fulfillment: 'delivery' | 'pickup'
+  delivery_address?: string
+  requested_for: string
+}
+
+/** The butcher posts a "Commande créée par le boucher" card in the thread. */
+export function useProposeOrder(conversationId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: ProposalInput) =>
+      (await api<{ message: Message }>(`/conversations/${conversationId}/order_proposals`, { method: 'POST', body: input })).message,
+    onSuccess: (message) => appendMessage(queryClient, message),
+  })
+}
+
+/** confirm / decline (client) or withdraw (butcher). */
+export function useAnswerProposal() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, decision }: { id: number; decision: 'confirm' | 'decline' | 'withdraw' }) =>
+      (await api<{ message: Message }>(`/order_proposals/${id}/answer`, { method: 'POST', body: { decision } })).message,
+    onSuccess: (message) => {
+      replaceMessage(queryClient, message)
+      queryClient.invalidateQueries({ queryKey: ['orders'] })
+    },
+  })
+}

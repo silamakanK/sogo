@@ -127,12 +127,25 @@ export interface Message {
   created_at: string
   /** seconds, for a voice message (audio at /conversations/:id/messages/:id/audio) */
   audio_duration?: number | null
+  /** "Commande créée par le boucher" card */
+  order_proposal?: OrderProposal | null
+}
+
+export interface OrderProposal {
+  id: number
+  status: 'pending' | 'confirmed' | 'declined' | 'withdrawn'
+  fulfillment: Fulfillment
+  delivery_address: string | null
+  requested_for: string | null
+  lines: { label: string; quantity: number; unit_price_cents: number }[]
+  total_cents: number
+  order_ids: number[]
 }
 
 export interface Conversation {
   id: number
   last_message_at: string | null
-  client: Pick<User, 'id' | 'name' | 'phone' | 'client_type'>
+  client: Pick<User, 'id' | 'name' | 'phone' | 'client_type' | 'address'>
   last_message: { body: string; sender_id: number; created_at: string } | null
   unread_count: number
 }

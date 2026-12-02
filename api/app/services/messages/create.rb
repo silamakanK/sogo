@@ -27,16 +27,8 @@ module Messages
       Result.new(message: message, error: message.errors.full_messages.to_sentence)
     end
 
-    def self.broadcast(conversation, message, sender)
-      ConversationChannel.broadcast_to(conversation, { type: "message", message: MessageSerializer.new(message).to_h })
-      if sender.client?
-        ButcherChannel.notify("new_message", conversation_id: conversation.id, client_name: sender.name, voice: message.voice?)
-      else
-        OrdersChannel.notify(conversation.client, "new_message", conversation_id: conversation.id)
-      end
-    rescue StandardError => e
-      Rails.logger.warn("[Messages::Create] broadcast failed: #{e.class}: #{e.message}")
-    end
+    def self.broadcast(_conversation, message, sender) = Broadcast.call(message, sender: sender)
+
     private_class_method :broadcast, :failure
   end
 end

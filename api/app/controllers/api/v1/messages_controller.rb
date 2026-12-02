@@ -6,7 +6,7 @@ module Api
       # GET /api/v1/conversations/:conversation_id/messages — also marks the other side's messages as read.
       def index
         @conversation.messages.where(read_at: nil).where.not(sender_id: current_user.id).update_all(read_at: Time.current)
-        messages = @conversation.messages.order(:created_at).last(200)
+        messages = @conversation.messages.includes(:order_proposal).order(:created_at).last(200)
         render json: {
           conversation: ConversationSerializer.new(@conversation, params: { viewer: current_user }).to_h,
           messages: MessageSerializer.new(messages).to_h

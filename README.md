@@ -105,6 +105,7 @@ sogo/
 | GET | `/api/v1/orders/:id/invoice` | Client propriétaire ou boucher : facture PDF d'une commande livrée ou retirée |
 | GET | `/api/v1/settlements/:id/statement` | Restaurant concerné ou boucher : relevé hebdomadaire PDF |
 | GET | `/api/v1/butcher/stats?period=week\|month\|year` | Boucher : chiffre d'affaires, commandes, sacs, meilleurs produits et clients |
+| POST | `/api/v1/conversations/:id/order_proposals` · `/api/v1/order_proposals/:id/answer` | Boucher : proposer une commande dans le chat · client : `confirm` / `decline`, boucher : `withdraw` |
 | PATCH | `/api/v1/me/password` | Connecté : changer son mot de passe (déconnecte les autres appareils) |
 | GET | `/api/v1/butcher/today` | Boucher : à préparer, à livrer, à encaisser, alertes de stock |
 | GET | `/api/v1/butcher/orders?view=a_preparer\|pretes\|terminees` | Boucher (client, téléphone, actions possibles) |
@@ -210,6 +211,10 @@ Pour l'activer :
 
 - **Clavier sur téléphone** : l'écran de discussion se cale sur la partie visible au-dessus du clavier (`visualViewport`, `interactive-widget=resizes-content`). L'en-tête, les derniers messages et la zone de saisie restent visibles ensemble, et le fil descend tout seul au dernier message.
 - **Messages vocaux** : quand le champ est vide, le bouton micro remplace « Envoyer ». On touche pour enregistrer (3 minutes au plus), puis la corbeille pour annuler ou la flèche pour envoyer. L'audio est stocké en base dans `voice_clips` (le disque de Render est effacé à chaque déploiement) et chargé seulement quand on appuie sur lecture (`GET /api/v1/conversations/:id/messages/:id/audio`, réservé aux deux participants).
+
+### Commande créée par le boucher (dans le chat)
+
+Pendant une discussion, le boucher touche le bouton commande à gauche du champ de saisie, choisit les sacs ou les bêtes, livraison ou retrait et le créneau, puis envoie. Une carte « Commande créée par le boucher » apparaît en direct chez le client, qui touche **Confirmer** (ou Refuser). La vraie commande est alors créée par `Orders::Create`, aux prix du jour et avec les mêmes vérifications qu'une commande passée depuis le catalogue ; la carte affiche « Confirmée · commande n° … » des deux côtés. Tant que le client n'a pas répondu, le boucher peut retirer sa proposition (`OrderProposals::Create`, `OrderProposals::Answer`).
 
 ### Navigation
 
