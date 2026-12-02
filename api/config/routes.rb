@@ -9,6 +9,8 @@ Rails.application.routes.draw do
       scope :auth, controller: :auth, as: :auth do
         post :signup
         post :login
+        post :google
+        post "google/signup", action: :google_signup, as: :google_signup
         get :me
       end
 

@@ -91,6 +91,7 @@ services:
         GID: ${GID:-1000}
     environment:
       VITE_API_URL: ${VITE_API_URL:-http://localhost:3000}
+      VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-}
     volumes:
       - ./web:/app
       - node_modules:/app/node_modules

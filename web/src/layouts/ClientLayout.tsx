@@ -1,16 +1,25 @@
 import type { ReactNode } from 'react'
-import { NavLink, Outlet } from 'react-router-dom'
+import { Outlet } from 'react-router-dom'
 import type { QueryClient } from '@tanstack/react-query'
 import { useAuth } from '../features/auth/AuthContext'
 import { CartProvider } from '../features/cart/CartProvider'
 import { LiveProvider } from '../features/live/LiveProvider'
 import { Notices } from '../features/live/Notices'
+import { AccountIcon, CatalogIcon, MessagesIcon, OrdersIcon, StockIcon } from '../components/icons/nav'
+import { BottomTabs, TopBar, type NavItem, type NavSection } from './AppNav'
 
-const TABS = [
-  { to: '/', label: 'Catalogue', end: true },
-  { to: '/commandes', label: 'Commandes', end: false },
-  { to: '/messages', label: 'Messages', end: false },
-  { to: '/compte', label: 'Compte', end: false },
+const TABS: NavItem[] = [
+  { to: '/', label: 'Catalogue', icon: <CatalogIcon />, end: true },
+  { to: '/commandes', label: 'Commandes', icon: <OrdersIcon /> },
+  { to: '/messages', label: 'Messages', icon: <MessagesIcon /> },
+  { to: '/compte', label: 'Compte', icon: <AccountIcon /> },
+]
+const SECTIONS: NavSection[] = [
+  {
+    title: 'Commander',
+    items: [TABS[0], { to: '/panier', label: 'Mon panier', icon: <StockIcon /> }, { ...TABS[1], label: 'Mes commandes' }],
+  },
+  { title: 'Mon espace', items: [{ ...TABS[2], label: 'Écrire au boucher' }, { ...TABS[3], label: 'Mon compte' }] },
 ]
 
 function onClientMessage(message: Record<string, unknown>, queryClient: QueryClient) {
@@ -41,38 +50,24 @@ export function ClientLayout() {
 }
 
 export function ClientTabs() {
-  return (
-    <nav
-      aria-label="Navigation principale"
-      className="fixed inset-x-0 bottom-0 z-20 border-t border-[#E2D6C6] bg-white pb-[env(safe-area-inset-bottom)]"
-    >
-      <div className="mx-auto flex h-[76px] max-w-[430px] items-center justify-around text-xs">
-        {TABS.map((tab) => (
-          <NavLink
-            key={tab.to}
-            to={tab.to}
-            end={tab.end}
-            className={({ isActive }) =>
-              `flex h-11 min-w-16 items-center justify-center no-underline ${
-                isActive ? 'font-semibold text-brand' : 'text-muted hover:text-ink'
-              }`
-            }
-          >
-            {tab.label}
-          </NavLink>
-        ))}
-      </div>
-    </nav>
-  )
+  return <BottomTabs items={TABS} label="Navigation principale" maxWidth={430} textClass="text-[13px]" />
 }
 
 /** Standard client page: centred mobile column, room for the bottom tabs. */
-export function ClientPage({ children, bottomSpace = 76 }: { children: ReactNode; bottomSpace?: number }) {
+function roleLabel(type: string | null | undefined) {
+  return type === 'restaurant' ? 'Restaurant' : 'Particulier'
+}
+
+export function ClientPage({ children, bottomSpace = 78 }: { children: ReactNode; bottomSpace?: number }) {
+  const { user } = useAuth()
   return (
     <>
-      <main className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col" style={{ paddingBottom: bottomSpace + 16 }}>
-        {children}
-      </main>
+      <div className="mx-auto w-full max-w-[430px]">
+        <TopBar sections={SECTIONS} messagesTo="/messages" accountTo="/compte" roleLabel={roleLabel(user?.client_type)} />
+        <main className="flex min-h-dvh flex-col" style={{ paddingBottom: bottomSpace + 16 }}>
+          {children}
+        </main>
+      </div>
       <ClientTabs />
     </>
   )

@@ -120,7 +120,8 @@ sogo/
 | GET, POST | `/api/v1/conversations` | Client : son fil avec le boucher · boucher : tous les fils, ouvrir un fil |
 | GET, POST | `/api/v1/conversations/:id/messages` | Participants (la lecture marque les messages comme lus) |
 | POST | `/api/v1/butcher/voice_commands` · `/:id/confirm` · `/:id/cancel` | Boucher : assistant vocal |
-| PATCH | `/api/v1/me` | Connecté : `whatsapp_opt_in`, adresse |
+| PATCH | `/api/v1/me` | Connecté : nom, téléphone, e-mail, adresse, `whatsapp_opt_in` |
+| POST | `/api/v1/auth/google` · `/api/v1/auth/google/signup` | Public : connexion Google, puis fin d'inscription (téléphone, type de compte) |
 | GET, POST | `/webhooks/whatsapp` | Meta (vérification + messages entrants signés) |
 | WS | `/cable?token=<JWT>` → `ButcherChannel` | Boucher : `new_order`, `order_updated`, `stock_alert`, `new_message`, `settlement_reminder` |
 | WS | `OrdersChannel` | Client : `order_updated` (statut en direct), `new_message` |
@@ -192,6 +193,25 @@ Sans clés (`.env`), l'application fonctionne normalement : le bouton vocal indi
 
 « Argent → Statistiques » : chiffre d'affaires de la semaine, du mois ou de l'année comparé à la période précédente, nombre de commandes, panier moyen, sacs vendus, bêtes entières, ventes par jour (ou par mois), part des restaurants et des particuliers, meilleurs produits et meilleurs clients. Seules les commandes livrées ou retirées comptent. Logique dans `Butcher::Stats`.
 
+### Connexion avec Google
+
+Bouton « Continuer avec Google » sur les pages de connexion et d'inscription (Google Identity Services). L'API vérifie le jeton Google (signature, émetteur, application, expiration, e-mail vérifié) :
+
+- **compte connu**, ou même adresse e-mail qu'un compte existant : connexion directe, le compte Google est relié ;
+- **nouvelle personne** : une page « Encore une étape » demande le téléphone et le type de compte (restaurant ou particulier), que Google ne fournit pas.
+
+Pour l'activer :
+
+1. Dans [Google Cloud Console](https://console.cloud.google.com/apis/credentials), créer un **ID client OAuth** de type « Application Web ».
+2. **Origines JavaScript autorisées** : `http://localhost:5173` et l'adresse Vercel (`https://sogo-gules.vercel.app`). Aucune URI de redirection n'est nécessaire.
+3. Mettre l'ID client dans `GOOGLE_CLIENT_ID` (API, sur Render) **et** `VITE_GOOGLE_CLIENT_ID` (front, sur Vercel, puis redéployer). Sans ces variables, le bouton n'apparaît pas.
+
+### Navigation
+
+- **Barre du haut** aux couleurs du logo : menu, messages avec le nombre de non lus, initiales du compte.
+- **Menu latéral** : toutes les pages (boucher : Aujourd'hui, Commandes, Stock, Arrivage, Tournée, Argent, Statistiques, Produits, Clients, Messages), le compte et « Se déconnecter » en deux touches.
+- **Barre du bas** : une icône par onglet, la page en cours sur fond rosé.
+
 ### Application installable (PWA)
 
 Sogo s'installe sur l'écran d'accueil du téléphone (`vite-plugin-pwa`) :
@@ -233,6 +253,7 @@ Render et Vercel déploient depuis la branche `main`.
 | `CORS_ORIGINS` | L'adresse Vercel, par exemple `https://sogo.vercel.app`. Tu peux la remplir après l'étape 4. |
 | `BUTCHER_NAME`, `BUTCHER_PHONE`, `BUTCHER_PASSWORD` | Le compte du boucher, créé au premier démarrage s'il n'existe pas encore. Choisis un vrai mot de passe. |
 | `SHOP_NAME`, `SHOP_ADDRESS`, `SHOP_PHONE`, `SHOP_SIRET` | Les coordonnées imprimées sur les factures (voir « Factures et relevés ») |
+| `GOOGLE_CLIENT_ID` | Facultatif : connexion avec Google (voir plus haut) |
 | `GEMINI_API_KEY` | Facultatif : l'assistant vocal |
 | `WHATSAPP_*` | Facultatif : les notifications WhatsApp |
 
@@ -244,7 +265,7 @@ Render et Vercel déploient depuis la branche `main`.
 
 1. Sur https://vercel.com, ouvre **Add New → Project** et importe le dépôt.
 2. Dans **Root Directory**, choisis `web`. Le framework Vite est détecté.
-3. Dans **Environment Variables**, mets `VITE_API_URL` = l'adresse de l'API Render, sans `/` final.
+3. Dans **Environment Variables**, mets `VITE_API_URL` = l'adresse de l'API Render, sans `/` final. Facultatif : `VITE_GOOGLE_CLIENT_ID` pour la connexion Google.
 4. Clique sur **Deploy**. Si l'adresse Vercel n'est pas celle mise dans `CORS_ORIGINS`, corrige-la sur Render. Le service redémarre tout seul.
 
 `VITE_API_URL` est intégrée au moment du build. Si elle change, redéploie le front.

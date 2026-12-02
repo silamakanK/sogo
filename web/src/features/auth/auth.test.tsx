@@ -139,3 +139,36 @@ describe('route guards', () => {
     expect(localStorage.getItem('sogo.token')).toBeNull()
   })
 })
+
+describe('Google sign-up', () => {
+  it('asks a new Google user for a phone and the account type, then opens the client space', async () => {
+    localStorage.removeItem('sogo.token')
+    const fetchMock = mockApi({
+      'POST /auth/google/signup': () =>
+        jsonResponse({ token: 'jwt-google', user: { id: 9, name: 'Awa', email: 'awa@gmail.com', phone: '0612345678', role: 'client', client_type: 'individual', address: null, active: true } }, 201),
+      'GET /products': { products: [] },
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    renderWithProviders(<AppRoutes />, {
+      route: { pathname: '/inscription/google', state: { signupToken: 'signup-123', profile: { name: 'Awa', email: 'awa@gmail.com' } } },
+    })
+
+    expect(await screen.findByText(/awa@gmail.com/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('radio', { name: 'Particulier' }))
+    await userEvent.type(screen.getByLabelText('Téléphone'), '0612345678')
+    await userEvent.click(screen.getByRole('button', { name: 'Créer mon compte' }))
+
+    await waitFor(() => expect(localStorage.getItem('sogo.token')).toBe('jwt-google'))
+    const call = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/auth/google/signup'))!
+    expect(JSON.parse(String(call[1]?.body))).toEqual({
+      signup_token: 'signup-123',
+      user: { client_type: 'individual', name: 'Awa', phone: '0612345678', whatsapp_opt_in: false },
+    })
+  })
+
+  it('goes back to the login page without a Google sign-up in progress', async () => {
+    localStorage.removeItem('sogo.token')
+    renderWithProviders(<AppRoutes />, { route: '/inscription/google' })
+    expect(await screen.findByRole('heading', { name: 'Bienvenue' })).toBeInTheDocument()
+  })
+})

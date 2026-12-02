@@ -26,7 +26,7 @@ export function OrdersPage() {
 
   return (
     <ClientPage>
-      <div className="flex flex-col gap-4 px-5 pt-[52px]">
+      <div className="flex flex-col gap-4 px-5 pt-3">
         <h1 className="font-display text-[26px] font-bold">Mes commandes</h1>
 
         {confirmation && confirmation.length > 0 && (

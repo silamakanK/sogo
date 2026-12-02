@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AccountPage } from '../features/account/AccountPage'
+import { GoogleSignupPage } from '../features/auth/GoogleSignupPage'
 import { LoginPage } from '../features/auth/LoginPage'
 import { SignupPage } from '../features/auth/SignupPage'
 import { CartPage } from '../features/cart/CartPage'
@@ -25,6 +26,7 @@ export function AppRoutes() {
     <Routes>
       <Route path="/connexion" element={<GuestOnly><LoginPage /></GuestOnly>} />
       <Route path="/inscription" element={<GuestOnly><SignupPage /></GuestOnly>} />
+      <Route path="/inscription/google" element={<GuestOnly><GoogleSignupPage /></GuestOnly>} />
       <Route element={<RequireRole role="client"><ClientLayout /></RequireRole>}>
         <Route index element={<CatalogPage />} />
         <Route path="panier" element={<CartPage />} />

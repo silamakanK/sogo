@@ -1,16 +1,44 @@
 import type { ReactNode } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Outlet } from 'react-router-dom'
 import type { QueryClient } from '@tanstack/react-query'
 import { LiveProvider } from '../features/live/LiveProvider'
 import { Notices } from '../features/live/Notices'
+import { useToday } from '../features/butcher/api'
+import {
+  ArrivalIcon, CustomersIcon, MessagesIcon, MoneyIcon, OrdersIcon, ProductsIcon, RouteIcon, StatsIcon, StockIcon, TodayIcon,
+} from '../components/icons/nav'
+import { BottomTabs, TopBar, type NavItem, type NavSection } from './AppNav'
 
-const TABS: { to: string; label: string; end: boolean; also?: string }[] = [
-  // The orders list is reached from the Today tiles, so it keeps "Aujourd'hui" highlighted.
-  { to: '/boucher', label: "Aujourd'hui", end: true, also: '/boucher/commandes' },
-  { to: '/boucher/stock', label: 'Stock', end: false },
-  { to: '/boucher/tournee', label: 'Tournée', end: false },
-  { to: '/boucher/argent', label: 'Argent', end: false },
-  { to: '/boucher/produits', label: 'Produits', end: false },
+const TODAY: NavItem = { to: '/boucher', label: "Aujourd'hui", icon: <TodayIcon />, end: true, also: '/boucher/commandes' }
+const STOCK: NavItem = { to: '/boucher/stock', label: 'Stock', icon: <StockIcon />, end: true }
+const ROUTE: NavItem = { to: '/boucher/tournee', label: 'Tournée', icon: <RouteIcon /> }
+const MONEY: NavItem = { to: '/boucher/argent', label: 'Argent', icon: <MoneyIcon />, end: true }
+const PRODUCTS: NavItem = { to: '/boucher/produits', label: 'Produits', icon: <ProductsIcon /> }
+
+// Five tabs at the bottom (as in the brief); the menu lists every page.
+// "Accueil" at the bottom so the five labels fit on a phone; the menu says "Aujourd'hui".
+const TABS: NavItem[] = [{ ...TODAY, label: 'Accueil' }, { ...STOCK, end: false }, ROUTE, { ...MONEY, end: false }, PRODUCTS]
+const SECTIONS: NavSection[] = [
+  {
+    title: 'Au quotidien',
+    items: [
+      { ...TODAY, also: undefined },
+      { to: '/boucher/commandes', label: 'Commandes', icon: <OrdersIcon /> },
+      STOCK,
+      { to: '/boucher/stock/arrivage', label: 'Arrivage', icon: <ArrivalIcon /> },
+      ROUTE,
+    ],
+  },
+  {
+    title: 'Gestion',
+    items: [
+      MONEY,
+      { to: '/boucher/argent/stats', label: 'Statistiques', icon: <StatsIcon /> },
+      PRODUCTS,
+      { to: '/boucher/clients', label: 'Clients', icon: <CustomersIcon /> },
+      { to: '/boucher/messages', label: 'Messages', icon: <MessagesIcon /> },
+    ],
+  },
 ]
 
 function onButcherMessage(message: Record<string, unknown>, queryClient: QueryClient) {
@@ -32,40 +60,25 @@ function onButcherMessage(message: Record<string, unknown>, queryClient: QueryCl
 
 /** Butcher space: big text (18 px minimum), five tabs at the bottom, live notices on top. */
 export function ButcherLayout() {
-  const { pathname } = useLocation()
   return (
     <LiveProvider channel="ButcherChannel" onMessage={onButcherMessage}>
       <Notices large />
       <Outlet />
-      <nav
-        aria-label="Navigation boucher"
-        className="fixed inset-x-0 bottom-0 z-20 border-t border-[#E2D6C6] bg-white pb-[env(safe-area-inset-bottom)]"
-      >
-        <div className="mx-auto flex h-20 max-w-[480px] items-center justify-around">
-          {TABS.map((tab) => (
-            <NavLink
-              key={tab.to}
-              to={tab.to}
-              end={tab.end}
-              className={({ isActive }) =>
-                `flex h-12 items-center  justify-center px-1 text-lg no-underline ${
-                  isActive || (tab.also !== undefined && pathname.startsWith(tab.also)) ? 'font-bold text-brand' : 'text-muted hover:text-ink'
-                }`
-              }
-            >
-              {tab.label}
-            </NavLink>
-          ))}
-        </div>
-      </nav>
+      <BottomTabs items={TABS} label="Navigation boucher" maxWidth={480} />
     </LiveProvider>
   )
 }
 
+function ButcherTopBar() {
+  const today = useToday()
+  return <TopBar sections={SECTIONS} messagesTo="/boucher/messages" unread={today.data?.unread_messages ?? 0} roleLabel="Boucher" />
+}
+
 export function ButcherPage({ children }: { children: ReactNode }) {
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col gap-4 px-5 pt-[52px] pb-28 text-lg">
-      {children}
-    </main>
+    <div className="mx-auto w-full max-w-[480px]">
+      <ButcherTopBar />
+      <main className="flex min-h-dvh flex-col gap-4 px-5 pt-3 pb-28 text-lg">{children}</main>
+    </div>
   )
 }

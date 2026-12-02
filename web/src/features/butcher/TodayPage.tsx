@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom'
-import { AlertIcon } from '../../components/icons/Alert'
 import { FormError } from '../../components/FormError'
 import { ButcherPage } from '../../layouts/ButcherLayout'
 import { formatCents } from '../../lib/money'
@@ -9,6 +8,7 @@ import { useAuth } from '../auth/AuthContext'
 import { InstallApp } from '../pwa/InstallApp'
 import { ConfirmButton } from './ConfirmButton'
 import { useToday } from './api'
+import { StockAlertsCard } from './StockAlertsCard'
 import { VoiceAssistant } from './VoiceAssistant'
 
 const longDate = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -29,7 +29,6 @@ export function TodayPage() {
           <div className="text-lg text-muted">{date.charAt(0).toUpperCase() + date.slice(1)}</div>
           <h1 className="font-display text-[32px] font-bold">Aujourd'hui</h1>
         </div>
-        <span className="font-display text-[26px] font-extrabold text-brand">sogo</span>
       </div>
 
       {today.isError && <FormError message={today.error.message} />}
@@ -82,18 +81,7 @@ export function TodayPage() {
         )}
       </Link>
 
-      {data?.alerts.map((alert) => (
-        <Link
-          key={alert.bag_format_id}
-          to="/boucher/stock"
-          className="flex min-h-14 items-center gap-3 rounded-2xl bg-[#FBEDEA] px-4 py-3.5 text-[#6E1F14] no-underline"
-        >
-          <span className="text-brand">
-            <AlertIcon />
-          </span>
-          <span className="text-lg font-semibold">{alert.message}</span>
-        </Link>
-      ))}
+      {data && <StockAlertsCard alerts={data.alerts} />}
 
       <VoiceAssistant />
       <WhatsappToggle label="Nouvelles commandes et alertes sur WhatsApp" large />

@@ -11,6 +11,7 @@ import { TextField } from '../../components/TextField'
 import { authApi } from './api'
 import { useAuth } from './AuthContext'
 import { AuthLayout } from './AuthLayout'
+import { GoogleSignIn } from './GoogleSignIn'
 import { CLIENT_TYPE_OPTIONS } from './clientTypes'
 import { loginSchema, type LoginValues } from './schemas'
 
@@ -57,6 +58,7 @@ export function LoginPage() {
           {login.isPending ? 'Connexion…' : 'Se connecter'}
         </Button>
       </form>
+      <GoogleSignIn />
       <p className="text-center text-sm text-muted">
         Pas encore de compte ? <Link to={`/inscription?type=${clientType}`}>Créer un compte</Link>
       </p>

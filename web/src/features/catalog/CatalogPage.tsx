@@ -42,14 +42,13 @@ export function CatalogPage() {
   const hasCart = totals.bags + totals.animals > 0
 
   return (
-    <ClientPage bottomSpace={hasCart ? 76 + 72 : 76}>
-      <header className="flex flex-col gap-3.5 px-5 pt-[52px] pb-3">
+    <ClientPage bottomSpace={hasCart ? 78 + 72 : 78}>
+      <header className="flex flex-col gap-3.5 px-5 pt-3 pb-3">
         <div className="flex items-center justify-between">
           <div>
             <div className="text-[13px] text-muted">Bonjour</div>
             <div className="font-display text-2xl font-extrabold">{user?.name}</div>
           </div>
-          <span className="font-display text-[26px] font-extrabold text-brand">sogo</span>
         </div>
         <label className="flex h-[46px] items-center gap-2.5 rounded-xl border border-[#E2D6C6] bg-white px-3.5 text-muted">
           <SearchIcon />

@@ -58,6 +58,9 @@ services:
         sync: false
       - key: VAT_RATE
         value: "5.5"
+      # Optional: "Continuer avec Google" (same client id as VITE_GOOGLE_CLIENT_ID on Vercel).
+      - key: GOOGLE_CLIENT_ID
+        sync: false
       # Optional: voice assistant and WhatsApp. Leave empty to switch them off.
       - key: GEMINI_API_KEY
         sync: false

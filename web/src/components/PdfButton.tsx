@@ -1,16 +1,17 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { apiFile } from '../api/client'
 
 /**
  * Downloads a PDF from the API. The request needs the session token, so it goes
  * through fetch and a temporary link instead of a plain <a href>.
  */
-export function PdfButton({ path, filename, label, ariaLabel, className = '' }: {
+export function PdfButton({ path, filename, label, ariaLabel, className = '', icon }: {
   path: string
   filename: string
   label: string
   ariaLabel?: string
   className?: string
+  icon?: ReactNode
 }) {
   const [state, setState] = useState<'idle' | 'loading' | 'error'>('idle')
 
@@ -40,6 +41,7 @@ export function PdfButton({ path, filename, label, ariaLabel, className = '' }: 
       aria-label={ariaLabel ?? label}
       className={`font-semibold disabled:opacity-50 ${state === 'error' ? 'text-brand' : ''} ${className}`}
     >
+      {icon}
       {state === 'loading' ? 'Préparation…' : state === 'error' ? 'Échec, réessayer' : label}
     </button>
   )

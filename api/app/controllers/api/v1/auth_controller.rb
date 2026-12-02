@@ -1,7 +1,9 @@
 module Api
   module V1
     class AuthController < ApplicationController
-      skip_before_action :authenticate_user!, only: %i[signup login]
+      skip_before_action :authenticate_user!, only: %i[signup login google google_signup]
+      rate_limit to: 20, within: 5.minutes, only: %i[login google google_signup],
+                 with: -> { render_error(:too_many_requests, "Trop d'essais, réessayez dans quelques minutes") }
       skip_after_action :verify_authorized
 
       # POST /api/v1/auth/signup
@@ -18,6 +20,25 @@ module Api
         return render_error(:unauthorized, login_error_message(result.error)) unless result.success?
 
         render json: session_payload(result)
+      end
+
+      # POST /api/v1/auth/google { credential } — the ID token from the Google button.
+      # Signs in, or answers needs_signup with a token for the second step.
+      def google
+        result = Auth::GoogleSignIn.call(credential: params.require(:credential))
+        return render_error(:unauthorized, result.error) unless result.success?
+        return render json: { needs_signup: true, signup_token: result.signup_token, profile: result.profile } if result.needs_signup?
+
+        render json: session_payload(result)
+      end
+
+      # POST /api/v1/auth/google/signup { signup_token, user: { phone, client_type, address, name } }
+      def google_signup
+        attributes = params.require(:user).permit(:name, :phone, :client_type, :address, :whatsapp_opt_in).to_h.symbolize_keys
+        result = Auth::GoogleSignup.call(signup_token: params.require(:signup_token), attributes: attributes)
+        return render_error(:unprocessable_content, result.error) unless result.success?
+
+        render json: session_payload(result), status: :created
       end
 
       # GET /api/v1/auth/me

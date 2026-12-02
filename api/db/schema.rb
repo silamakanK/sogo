@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_100001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_140001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -160,7 +160,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_100001) do
     t.datetime "updated_at", null: false
     t.boolean "whatsapp_opt_in", default: false, null: false
     t.datetime "password_changed_at"
+    t.string "google_uid"
     t.index "lower((email)::text)", name: "index_users_on_lower_email", unique: true, where: "(email IS NOT NULL)"
+    t.index ["google_uid"], name: "index_users_on_google_uid", unique: true
     t.index ["phone"], name: "index_users_on_phone", unique: true
     t.index ["role"], name: "index_users_on_role"
     t.check_constraint "client_type IS NULL OR (client_type::text = ANY (ARRAY['restaurant'::character varying::text, 'individual'::character varying::text]))", name: "users_client_type_check"

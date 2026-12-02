@@ -10,6 +10,7 @@ import { TextField } from '../../components/TextField'
 import { authApi } from './api'
 import { useAuth } from './AuthContext'
 import { AuthLayout } from './AuthLayout'
+import { GoogleSignIn } from './GoogleSignIn'
 import { CLIENT_TYPE_OPTIONS, parseClientType } from './clientTypes'
 import { signupSchema, type SignupValues } from './schemas'
 
@@ -108,6 +109,7 @@ export function SignupPage() {
           {signup.isPending ? 'Création…' : 'Créer mon compte'}
         </Button>
       </form>
+      <GoogleSignIn />
       <p className="text-center text-sm text-muted">
         Déjà un compte ? <Link to="/connexion">Se connecter</Link>
       </p>
