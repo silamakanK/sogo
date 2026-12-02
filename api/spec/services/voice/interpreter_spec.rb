@@ -9,7 +9,7 @@ RSpec.describe Voice::Interpreter, :gemini do
     result = described_class.call(text: "ajoute dix sacs de côtes de dix kilos")
 
     expect(result).to include("action" => "add_stock", "quantity" => 10)
-    expect(WebMock).to(have_requested(:post, %r{models/gemini-2\.5-flash:generateContent}).with do |request|
+    expect(WebMock).to(have_requested(:post, %r{models/gemini-3\.5-flash-lite:generateContent}).with do |request|
       body = JSON.parse(request.body)
       text = body.dig("contents", 0, "parts").pluck("text").join("\n")
       request.headers["X-Goog-Api-Key"] == "test-key" &&
@@ -41,7 +41,18 @@ RSpec.describe Voice::Interpreter, :gemini do
     expect(described_class.call(text: "…")["action"]).to eq("unknown")
   end
 
-  it "says it is busy when the free quota is used up" do
+  it "falls back on the next model when Google retired or saturated the first one" do
+    stub_request(:post, %r{models/gemini-3\.5-flash-lite:}).to_return(status: 404, body: { error: { message: "no longer available" } }.to_json)
+    stub_request(:post, %r{models/gemini-flash-lite-latest:}).to_return(status: 503, body: "{}")
+    stub_request(:post, %r{models/gemini-flash-latest:}).to_return(
+      status: 200, headers: { "Content-Type" => "application/json" },
+      body: { candidates: [ { content: { parts: [ { text: { action: "unknown", explanation: "?" }.to_json } ] }, finishReason: "STOP" } ] }.to_json
+    )
+
+    expect(described_class.call(text: "x")["action"]).to eq("unknown")
+  end
+
+  it "says it is busy when every model is over quota" do
     stub_request(:post, ExternalApis::GEMINI_URL).to_return(status: 429, body: "{}")
     expect { described_class.call(text: "ajoute") }.to raise_error(described_class::Error, "Sogo est occupé, réessayez dans un instant")
   end

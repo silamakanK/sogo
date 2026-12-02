@@ -14,8 +14,15 @@ module Voice
 
     class Error < StandardError; end
 
+    # Google retires models for new keys (gemini-2.5-flash in 2026): the "latest"
+    # aliases are tried when the chosen model is gone (404), saturated (503) or rate-limited.
+    DEFAULT_MODEL = "gemini-3.5-flash-lite".freeze
+    FALLBACK_MODELS = %w[gemini-flash-lite-latest gemini-flash-latest].freeze
+    RETRY_CODES = %w[404 429 500 503].freeze
+
     def self.configured? = ENV["GEMINI_API_KEY"].present?
-    def self.model = ENV["GEMINI_MODEL"].presence || "gemini-2.5-flash"
+    def self.model = ENV["GEMINI_MODEL"].presence || DEFAULT_MODEL
+    def self.models = [ model, *FALLBACK_MODELS ].uniq
 
     # Returns the action hash, plus "transcript" (what Gemini heard, for audio).
     def self.call(text: nil, audio: nil) = new.call(text: text, audio: audio)
@@ -24,7 +31,14 @@ module Voice
       raise Error, "L'assistant n'est pas configuré (GEMINI_API_KEY)" unless self.class.configured?
       raise Error, "Enregistrement trop long" if audio && audio.size > MAX_AUDIO_BYTES
 
-      response = post(request_body(text, audio))
+      body = request_body(text, audio)
+      response = nil
+      self.class.models.each do |model|
+        response = post(model, body)
+        break unless RETRY_CODES.include?(response.code)
+
+        Rails.logger.warn("[Voice::Interpreter] #{model} answered #{response.code}, trying the next model")
+      end
       case response
       when Net::HTTPSuccess then parse(JSON.parse(response.body))
       when Net::HTTPTooManyRequests, Net::HTTPServiceUnavailable then raise Error, BUSY
@@ -40,10 +54,10 @@ module Voice
 
     private
 
-    def endpoint = URI("https://generativelanguage.googleapis.com/v1beta/models/#{self.class.model}:generateContent")
+    def endpoint(model) = URI("https://generativelanguage.googleapis.com/v1beta/models/#{model}:generateContent")
 
-    def post(body)
-      uri = endpoint
+    def post(model, body)
+      uri = endpoint(model)
       request = Net::HTTP::Post.new(uri)
       request["x-goog-api-key"] = ENV.fetch("GEMINI_API_KEY")
       request["Content-Type"] = "application/json"
