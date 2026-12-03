@@ -33,6 +33,7 @@ Rails.application.routes.draw do
       patch "me", to: "me/profiles#update"
       patch "me/password", to: "me/passwords#update"
       get "features", to: "features#show"
+      get "shop", to: "shops#show"
       post "order_proposals/:id/answer", to: "order_proposals#answer", as: :order_proposal_answer
       get "settlements/:id/statement", to: "settlements#statement", as: :settlement_statement
 
@@ -45,7 +46,9 @@ Rails.application.routes.draw do
         end
         resources :products, only: %i[index create update]
         resources :bag_formats, only: :update
-        resources :customers, only: %i[index create update]
+        resources :customers, only: %i[index create update] do
+          post :reset_password, on: :member
+        end
         resources :stock_movements, only: :create
         resources :settlements, only: :index do
           patch :pay, on: :member

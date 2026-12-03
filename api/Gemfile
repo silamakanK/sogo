@@ -27,6 +27,10 @@ gem "sidekiq-cron", "~> 2.0"
 gem "prawn", "~> 2.5"
 gem "prawn-table", "~> 0.2"
 
+# Error tracking (only active when SENTRY_DSN is set)
+gem "sentry-ruby", "~> 7.3"
+gem "sentry-rails", "~> 7.3"
+
 group :development, :test do
   gem "debug", platforms: %i[mri windows], require: "debug/prelude"
   gem "dotenv-rails", "~> 3.1"

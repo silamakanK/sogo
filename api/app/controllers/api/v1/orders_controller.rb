@@ -1,6 +1,8 @@
 module Api
   module V1
     class OrdersController < ApplicationController
+      limit_rate to: 20, within: 10.minutes, only: %i[create reorder], message: "Beaucoup de commandes d'un coup, patientez quelques minutes"
+
       # GET /api/v1/orders
       def index
         authorize Order

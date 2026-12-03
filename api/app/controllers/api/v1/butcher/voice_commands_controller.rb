@@ -3,6 +3,11 @@ module Api
     module Butcher
       # "Parler à Sogo": audio or text → proposed action → the butcher confirms or cancels.
       class VoiceCommandsController < BaseController
+        # Each request is a Gemini call: stay inside the free quota (about 15 a minute, 1 000 a day).
+        limit_rate to: 10, within: 1.minute, only: :create, name: "minute",
+                   message: "Sogo a beaucoup travaillé, attendez une minute avant de reparler"
+        limit_rate to: 300, within: 1.day, only: :create, name: "day",
+                   message: "Limite du jour atteinte pour l'assistant vocal, il revient demain"
         # POST /api/v1/butcher/voice_commands (multipart `audio`, or JSON `text`)
         def create
           unless Voice::Interpreter.configured?

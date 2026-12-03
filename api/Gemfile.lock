@@ -339,6 +339,13 @@ GEM
       rubocop (~> 1.92)
     ruby-progressbar (1.13.0)
     securerandom (0.4.1)
+    sentry-rails (7.3.0)
+      railties (>= 5.2.0)
+      sentry-ruby (~> 7.3.0)
+    sentry-ruby (7.3.0)
+      bigdecimal
+      concurrent-ruby (~> 1.0, >= 1.0.2)
+      logger
     shoulda-matchers (6.5.0)
       activesupport (>= 5.2.0)
     sidekiq (8.1.7)
@@ -411,6 +418,8 @@ DEPENDENCIES
   rubocop-factory_bot
   rubocop-rails-omakase
   rubocop-rspec
+  sentry-rails (~> 7.3)
+  sentry-ruby (~> 7.3)
   shoulda-matchers (~> 6.4)
   sidekiq (~> 8.0)
   sidekiq-cron (~> 2.0)

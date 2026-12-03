@@ -7,6 +7,9 @@ import '@fontsource/bricolage-grotesque/700.css'
 import '@fontsource/bricolage-grotesque/800.css'
 import './index.css'
 import App from './App'
+import { startMonitoring } from './lib/monitoring'
+
+startMonitoring()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

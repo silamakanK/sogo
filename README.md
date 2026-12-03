@@ -117,6 +117,8 @@ sogo/
 | POST, PATCH | `/api/v1/butcher/products` | Boucher : prix par format, seuil d'alerte, produits sur commande, masquer |
 | PATCH | `/api/v1/butcher/bag_formats/:id` | Boucher : prix ou seuil d'un format |
 | GET, POST, PATCH | `/api/v1/butcher/customers` | Boucher : recherche, création, désactivation des clients |
+| POST | `/api/v1/butcher/customers/:id/reset_password` | Boucher : nouveau mot de passe pour un client qui l'a oublié (répondu une seule fois) |
+| GET | `/api/v1/shop` | Public : coordonnées de la boutique (pages légales, « Mot de passe oublié ? ») |
 | GET | `/api/v1/me/balance` | Restaurant : solde de la semaine et relevé |
 | GET, POST | `/api/v1/conversations` | Client : son fil avec le boucher · boucher : tous les fils, ouvrir un fil |
 | GET, POST | `/api/v1/conversations/:id/messages` | Participants (la lecture marque les messages comme lus) |
@@ -223,9 +225,40 @@ Pendant une discussion, le boucher touche le bouton commande à gauche du champ 
 ### Navigation
 
 - **Barre du haut** aux couleurs du logo : menu, messages avec le nombre de non lus, initiales du compte.
-- **Menu latéral** : toutes les pages (boucher : Aujourd'hui, Commandes, Stock, Arrivage, Tournée, Argent, Statistiques, Produits, Clients, Messages), le compte et « Se déconnecter » en deux touches.
+- **Menu latéral** : toutes les pages (boucher : Aujourd'hui, Commandes, Stock, Arrivage, Tournée, Argent, Statistiques, Produits, Clients, Messages), le compte et « Se déconnecter » (une touche).
 - **Barre du bas** : une icône par onglet, la page en cours sur fond rosé.
 - **Tablette et PC** : les listes passent en grille (2 ou 3 colonnes), les fenêtres s'ouvrent au centre de l'écran ; à partir de 1024 px, le menu reste ouvert à gauche et la barre du bas disparaît.
+
+### Mot de passe oublié
+
+Il n'y a pas d'envoi d'e-mail ni de SMS. Sur la page de connexion, « Mot de passe oublié ? » affiche le numéro de la boutique. Le boucher ouvre la fiche du client (Clients), touche **Mot de passe oublié** puis confirme : un mot de passe de 8 caractères faciles à lire s'affiche une seule fois, avec **Envoyer par SMS** (depuis le téléphone du boucher) et **Copier**. Les autres appareils du client sont déconnectés ; il peut ensuite le changer dans « Mon compte ».
+
+### Pages légales
+
+`/mentions-legales`, `/confidentialite` et `/conditions-de-vente`, accessibles sans connexion, liées en bas des pages de connexion et de « Mon compte » ; l'inscription rappelle qu'on accepte les conditions de vente et la politique de confidentialité. Elles reprennent les coordonnées de « Ma boutique » (nom, adresse, téléphone, SIRET). Ce sont des modèles : à relire avec le boucher (ou son comptable), et à compléter avec le **médiateur de la consommation** auquel il adhère.
+
+### Limites de requêtes
+
+Comptées par personne connectée (par adresse IP avant connexion), dans Redis en production. Au-delà, l'API répond 429 avec un message en français.
+
+| Action | Limite |
+| --- | --- |
+| Connexion (téléphone ou Google) | 20 / 5 min |
+| Création de compte | 5 / heure |
+| Changement de mot de passe | 10 / 15 min |
+| Nouveau mot de passe donné par le boucher | 20 / 15 min |
+| Messages du chat | 30 / min |
+| Commandes (et « Recommander ») | 20 / 10 min |
+| Assistant vocal (appels Gemini) | 10 / min et 300 / jour |
+
+### Suivi des erreurs (Sentry)
+
+Désactivé tant que les clés ne sont pas mises. Pour l'activer :
+
+1. Créer un compte gratuit sur [sentry.io](https://sentry.io), puis deux projets : **Rails** (API) et **React** (front).
+2. Render : `SENTRY_DSN` = la DSN du projet Rails. Vercel : `VITE_SENTRY_DSN` = la DSN du projet React, puis redéployer le front.
+
+Sentry reçoit l'erreur, la page ou la route et l'identifiant de l'utilisateur, **jamais** son nom, son téléphone, son adresse ni le contenu des formulaires. Côté front, en cas de plantage, un écran « Oups, un souci est survenu » propose de recharger au lieu d'une page blanche.
 
 ### Application installable (PWA)
 

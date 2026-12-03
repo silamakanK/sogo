@@ -2,8 +2,9 @@ module Api
   module V1
     class AuthController < ApplicationController
       skip_before_action :authenticate_user!, only: %i[signup login google google_signup]
-      rate_limit to: 20, within: 5.minutes, only: %i[login google google_signup],
-                 with: -> { render_error(:too_many_requests, "Trop d'essais, réessayez dans quelques minutes") }
+      limit_rate to: 20, within: 5.minutes, only: %i[login google google_signup], name: "login"
+      limit_rate to: 5, within: 1.hour, only: :signup, name: "signup",
+                 message: "Trop de comptes créés depuis cet appareil, réessayez plus tard"
       skip_after_action :verify_authorized
 
       # POST /api/v1/auth/signup

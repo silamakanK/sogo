@@ -72,6 +72,9 @@ services:
         sync: false
       - key: WHATSAPP_APP_SECRET
         sync: false
+      # Optional: error tracking (sentry.io, Rails project). Leave empty to switch it off.
+      - key: SENTRY_DSN
+        sync: false
 
   # Redis for Action Cable and Sidekiq. Internal only (no public access).
   - type: keyvalue

@@ -2,8 +2,7 @@ module Api
   module V1
     module Me
       class PasswordsController < ApplicationController
-        rate_limit to: 10, within: 15.minutes, only: :update,
-                   with: -> { render_error(:too_many_requests, "Trop d'essais, réessayez dans quelques minutes") }
+        limit_rate to: 10, within: 15.minutes, only: :update
 
         # PATCH /api/v1/me/password { current_password, password, password_confirmation }
         def update

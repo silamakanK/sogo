@@ -2,6 +2,7 @@ module Api
   module V1
     class MessagesController < ApplicationController
       before_action :load_conversation
+      limit_rate to: 30, within: 1.minute, only: :create, message: "Vous envoyez beaucoup de messages, patientez une minute"
 
       # GET /api/v1/conversations/:conversation_id/messages — also marks the other side's messages as read.
       def index

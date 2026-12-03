@@ -105,6 +105,10 @@ export function SignupPage() {
           </label>
         </div>
         <FormError message={signup.error?.message} />
+        <p className="text-sm text-muted">
+          En créant un compte, vous acceptez les <Link to="/conditions-de-vente">conditions de vente</Link> et la{' '}
+          <Link to="/confidentialite">politique de confidentialité</Link>.
+        </p>
         <Button type="submit" disabled={signup.isPending}>
           {signup.isPending ? 'Création…' : 'Créer mon compte'}
         </Button>

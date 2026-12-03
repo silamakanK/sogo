@@ -7,7 +7,8 @@ import { BackIcon } from '../../components/icons'
 import { EditIcon } from '../../components/icons/nav'
 import { ButcherPage } from '../../layouts/ButcherLayout'
 import { useOpenConversation } from '../chat/api'
-import { useCustomers, useSaveCustomer } from './api'
+import { useCustomers, useResetCustomerPassword, useSaveCustomer } from './api'
+import { ConfirmButton } from './ConfirmButton'
 
 const inputClass = 'h-14 w-full rounded-xl border-2 border-line bg-white px-3 text-lg outline-none focus:border-brand'
 
@@ -52,6 +53,7 @@ export function CustomersPage() {
 function CustomerCard({ customer }: { customer: Customer }) {
   const save = useSaveCustomer()
   const openConversation = useOpenConversation()
+  const resetPassword = useResetCustomerPassword()
   const navigate = useNavigate()
   const [editing, setEditing] = useState(false)
   if (editing) return <EditCustomerForm customer={customer} onDone={() => setEditing(false)} />
@@ -78,7 +80,7 @@ function CustomerCard({ customer }: { customer: Customer }) {
           Modifier
         </button>
       </div>
-      <FormError message={save.error?.message ?? openConversation.error?.message} />
+      <FormError message={save.error?.message ?? openConversation.error?.message ?? resetPassword.error?.message} />
       <div className="flex gap-2">
         <a href={`tel:${customer.phone}`} className="flex h-14 flex-1 items-center justify-center rounded-2xl border-2 border-line text-lg font-semibold text-ink no-underline">
           Appeler
@@ -99,7 +101,56 @@ function CustomerCard({ customer }: { customer: Customer }) {
           {customer.active ? 'Désactiver' : 'Réactiver'}
         </button>
       </div>
+      {resetPassword.data ? (
+        <NewPassword customer={customer} password={resetPassword.data.password} onClose={() => resetPassword.reset()} />
+      ) : (
+        <div className="flex">
+          <ConfirmButton
+            label="Mot de passe oublié"
+            confirmLabel="Lui donner un nouveau mot de passe"
+            disabled={resetPassword.isPending}
+            onConfirm={() => resetPassword.mutate(customer.id)}
+          />
+        </div>
+      )}
     </article>
+  )
+}
+
+/** Shown once after a reset: the butcher reads it out on the phone or sends it by SMS. */
+function NewPassword({ customer, password, onClose }: { customer: Customer; password: string; onClose: () => void }) {
+  const [copied, setCopied] = useState(false)
+  const sms = `Bonjour, votre nouveau mot de passe Sogo : ${password}. Connectez-vous sur ${window.location.origin} avec votre numéro de téléphone, puis changez-le dans « Mon compte ».`
+
+  async function copy() {
+    await navigator.clipboard?.writeText(password)
+    setCopied(true)
+  }
+
+  return (
+    <div role="status" className="flex flex-col gap-3 rounded-2xl border-2 border-success bg-[#EEF5F0] p-4">
+      <div className="text-lg">
+        Nouveau mot de passe de {customer.name} :
+        <div className="mt-1 font-mono text-[28px] font-bold tracking-[0.15em] select-all">{password}</div>
+      </div>
+      <p className="text-lg text-muted">
+        Donnez-le-lui au téléphone ou par SMS. Il ne sera plus affiché ensuite. Ses autres appareils sont déconnectés.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <a
+          href={`sms:${customer.phone}?body=${encodeURIComponent(sms)}`}
+          className="flex h-14 flex-1 items-center justify-center rounded-2xl bg-success px-4 text-lg font-bold text-white no-underline hover:text-white"
+        >
+          Envoyer par SMS
+        </a>
+        <button type="button" onClick={copy} className="h-14 flex-1 rounded-2xl border-2 border-line bg-white px-4 text-lg font-semibold">
+          {copied ? 'Copié' : 'Copier'}
+        </button>
+        <button type="button" onClick={onClose} className="h-14 flex-1 rounded-2xl border-2 border-line bg-white px-4 text-lg font-semibold">
+          Fermer
+        </button>
+      </div>
+    </div>
   )
 }
 

@@ -7,6 +7,7 @@ import { ChangePassword } from './ChangePassword'
 import { EditProfile } from './EditProfile'
 import { PhotoCredits } from './PhotoCredits'
 import { WhatsappToggle } from './WhatsappToggle'
+import { LegalLinks } from '../legal/LegalPages'
 
 export function AccountPage() {
   const { user, signOut } = useAuth()
@@ -62,6 +63,7 @@ export function AccountPage() {
           </button>
         </section>
         <PhotoCredits />
+        <LegalLinks />
       </div>
     </ClientPage>
   )

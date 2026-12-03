@@ -11,6 +11,7 @@ import { EditProfile } from '../account/EditProfile'
 import { WhatsappToggle } from '../account/WhatsappToggle'
 import { useAuth } from '../auth/AuthContext'
 import { InstallApp } from '../pwa/InstallApp'
+import { LegalLinks } from '../legal/LegalPages'
 
 interface Shop {
   name: string | null
@@ -77,6 +78,7 @@ export function ButcherAccountPage() {
               Se déconnecter
             </button>
           </section>
+          <LegalLinks />
         </div>
       </div>
     </ButcherPage>

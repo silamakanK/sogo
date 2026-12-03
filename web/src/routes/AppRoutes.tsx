@@ -20,6 +20,7 @@ import { StockPage } from '../features/butcher/StockPage'
 import { TodayPage } from '../features/butcher/TodayPage'
 import { StatsPage } from '../features/butcher/StatsPage'
 import { ButcherLayout } from '../layouts/ButcherLayout'
+import { LegalNoticePage, PrivacyPage, TermsPage } from '../features/legal/LegalPages'
 import { GuestOnly, RequireRole } from './guards'
 
 export function AppRoutes() {
@@ -27,6 +28,9 @@ export function AppRoutes() {
     <Routes>
       <Route path="/connexion" element={<GuestOnly><LoginPage /></GuestOnly>} />
       <Route path="/inscription" element={<GuestOnly><SignupPage /></GuestOnly>} />
+      <Route path="/mentions-legales" element={<LegalNoticePage />} />
+      <Route path="/confidentialite" element={<PrivacyPage />} />
+      <Route path="/conditions-de-vente" element={<TermsPage />} />
       <Route path="/inscription/google" element={<GuestOnly><GoogleSignupPage /></GuestOnly>} />
       <Route element={<RequireRole role="client"><ClientLayout /></RequireRole>}>
         <Route index element={<CatalogPage />} />

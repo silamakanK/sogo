@@ -131,6 +131,13 @@ export function useSaveCustomer() {
   })
 }
 
+/** The butcher gives a client who forgot it a new password; the API answers it once. */
+export function useResetCustomerPassword() {
+  return useMutation({
+    mutationFn: (id: number) => api<{ password: string }>(`/butcher/customers/${id}/reset_password`, { method: 'POST' }),
+  })
+}
+
 export function useStats(period: StatsPeriod) {
   return useQuery({
     queryKey: ['butcher', 'stats', period],

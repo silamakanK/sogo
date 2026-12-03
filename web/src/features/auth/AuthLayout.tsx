@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Logo } from '../../components/Logo'
+import { LegalLinks } from '../legal/LegalPages'
 
 export function AuthLayout({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
   return (
@@ -10,7 +11,10 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
         <p className="text-[15px] text-muted">{subtitle}</p>
       </div>
       {children}
-      <div className="mt-auto text-center text-xs text-muted">Votre boucher, en un clic.</div>
+      <div className="mt-auto flex flex-col gap-2 text-center text-xs text-muted">
+        Votre boucher, en un clic.
+        <LegalLinks className="text-xs" />
+      </div>
     </main>
   )
 }

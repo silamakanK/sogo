@@ -10,11 +10,22 @@ class ApplicationController < ActionController::API
 
   attr_reader :current_user
 
+  TOO_MANY = "Trop d'essais, réessayez dans quelques minutes".freeze
+
+  # Rails' rate_limit with our store and French error. Counts per signed-in user, or per IP before sign-in.
+  def self.limit_rate(to:, within:, only:, name: nil, message: TOO_MANY, by: nil)
+    rate_limit to: to, within: within, only: only, name: name, store: RATE_LIMIT_STORE,
+               by: by || -> { current_user ? "user-#{current_user.id}" : request.remote_ip },
+               with: -> { render_error(:too_many_requests, message) }
+  end
+
   private
 
   def authenticate_user!
     @current_user = Auth::Token.user_from(bearer_token)
-    render_error(:unauthorized, "Connexion requise") unless @current_user
+    return render_error(:unauthorized, "Connexion requise") unless @current_user
+
+    Sentry.set_user(id: @current_user.id, role: @current_user.role)
   end
 
   def require_butcher!

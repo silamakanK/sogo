@@ -13,6 +13,7 @@ import { useAuth } from './AuthContext'
 import { AuthLayout } from './AuthLayout'
 import { GoogleSignIn } from './GoogleSignIn'
 import { CLIENT_TYPE_OPTIONS } from './clientTypes'
+import { ForgotPassword } from './ForgotPassword'
 import { loginSchema, type LoginValues } from './schemas'
 
 export function LoginPage() {
@@ -53,6 +54,7 @@ export function LoginPage() {
             {...register('password')}
           />
         </div>
+        <ForgotPassword />
         <FormError message={login.error?.message} />
         <Button type="submit" disabled={login.isPending}>
           {login.isPending ? 'Connexion…' : 'Se connecter'}
