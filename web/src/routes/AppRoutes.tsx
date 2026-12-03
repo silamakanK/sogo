@@ -10,6 +10,7 @@ import { OrdersPage } from '../features/orders/OrdersPage'
 import { ClientLayout } from '../layouts/ClientLayout'
 import { ArrivalPage } from '../features/butcher/ArrivalPage'
 import { CustomersPage } from '../features/butcher/CustomersPage'
+import { ButcherAccountPage } from '../features/butcher/AccountPage'
 import { ButcherChatPage, ButcherMessagesPage } from '../features/butcher/MessagesPage'
 import { MoneyPage } from '../features/butcher/MoneyPage'
 import { ProductsPage } from '../features/butcher/ProductsPage'
@@ -45,6 +46,7 @@ export function AppRoutes() {
         <Route path="produits" element={<ProductsPage />} />
         <Route path="clients" element={<CustomersPage />} />
         <Route path="messages" element={<ButcherMessagesPage />} />
+        <Route path="compte" element={<ButcherAccountPage />} />
       </Route>
       <Route path="/boucher/messages/:id" element={<RequireRole role="butcher"><ButcherChatPage /></RequireRole>} />
       <Route path="*" element={<Navigate to="/" replace />} />

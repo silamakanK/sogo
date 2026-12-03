@@ -31,6 +31,7 @@ export function StockPage() {
       {stock.isPending && <p className="py-10 text-center text-muted">Chargement…</p>}
       {stock.isError && <FormError message={stock.error.message} />}
 
+      <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
       {products.map((product) => {
         const low = product.bag_formats.some((f) => f.below_threshold)
         return (
@@ -62,6 +63,7 @@ export function StockPage() {
           </section>
         )
       })}
+      </div>
       <p className="text-center text-lg text-muted">
         Le stock baisse tout seul quand vous validez une commande. Touchez un chiffre pour le corriger.
       </p>
@@ -76,13 +78,13 @@ function CorrectionSheet({ product, format, onClose }: { product: ButcherProduct
   const adjust = useAdjustment()
 
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-ink/40" onClick={onClose}>
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-ink/40 md:items-center md:p-6" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Corriger le stock"
         onClick={(e) => e.stopPropagation()}
-        className="flex w-full max-w-[480px] flex-col gap-4 rounded-t-3xl bg-sand p-6 pb-10"
+        className="flex w-full max-w-[480px] flex-col gap-4 rounded-t-3xl bg-sand p-6 pb-10 md:rounded-3xl md:pb-6"
       >
         <h2 className="font-display text-2xl font-bold">
           {product.name} {format.weight_kg} kg

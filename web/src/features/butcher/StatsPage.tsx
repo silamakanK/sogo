@@ -62,15 +62,18 @@ function StatsBody({ data }: { data: ButcherStats }) {
         <Evolution current={data.revenue_cents} previous={data.previous_revenue_cents} period={data.period} />
       </section>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Tile label="Commandes" value={String(data.orders_count)} />
         <Tile label="Panier moyen" value={formatCents(data.average_basket_cents)} />
         <Tile label="Sacs vendus" value={String(data.bags_sold)} />
         <Tile label="Bêtes entières" value={String(data.whole_animals)} />
       </div>
 
-      <RevenueChart data={data} />
-      <ClientSplit data={data} />
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <RevenueChart data={data} />
+        <ClientSplit data={data} />
+      </div>
+      <div className="grid items-start gap-4 md:grid-cols-2">
       <Ranking
         title="Produits les plus vendus"
         rows={data.top_products.map((p) => ({ key: p.name, name: p.name, detail: `${p.quantity} vendu${p.quantity > 1 ? 's' : ''}`, cents: p.revenue_cents }))}
@@ -84,6 +87,7 @@ function StatsBody({ data }: { data: ButcherStats }) {
           cents: c.revenue_cents,
         }))}
       />
+      </div>
 
       <p className="rounded-2xl bg-white p-4 text-lg">
         Encore dû par les restaurants : <strong>{formatCents(data.unpaid_cents)}</strong>

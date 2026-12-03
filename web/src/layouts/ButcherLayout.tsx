@@ -5,9 +5,9 @@ import { LiveProvider } from '../features/live/LiveProvider'
 import { Notices } from '../features/live/Notices'
 import { useToday } from '../features/butcher/api'
 import {
-  ArrivalIcon, CustomersIcon, MessagesIcon, MoneyIcon, OrdersIcon, ProductsIcon, RouteIcon, StatsIcon, StockIcon, TodayIcon,
+  AccountIcon, ArrivalIcon, CustomersIcon, MessagesIcon, MoneyIcon, OrdersIcon, ProductsIcon, RouteIcon, StatsIcon, StockIcon, TodayIcon,
 } from '../components/icons/nav'
-import { BottomTabs, TopBar, type NavItem, type NavSection } from './AppNav'
+import { BottomTabs, SideNav, TopBar, type NavItem, type NavSection } from './AppNav'
 
 const TODAY: NavItem = { to: '/boucher', label: "Aujourd'hui", icon: <TodayIcon />, end: true, also: '/boucher/commandes' }
 const STOCK: NavItem = { to: '/boucher/stock', label: 'Stock', icon: <StockIcon />, end: true }
@@ -39,6 +39,7 @@ const SECTIONS: NavSection[] = [
       { to: '/boucher/messages', label: 'Messages', icon: <MessagesIcon /> },
     ],
   },
+  { title: 'Moi', items: [{ to: '/boucher/compte', label: 'Mon compte', icon: <AccountIcon /> }] },
 ]
 
 function onButcherMessage(message: Record<string, unknown>, queryClient: QueryClient) {
@@ -71,14 +72,24 @@ export function ButcherLayout() {
 
 function ButcherTopBar() {
   const today = useToday()
-  return <TopBar sections={SECTIONS} messagesTo="/boucher/messages" unread={today.data?.unread_messages ?? 0} roleLabel="Boucher" />
+  return <TopBar sections={SECTIONS} messagesTo="/boucher/messages" unread={today.data?.unread_messages ?? 0} accountTo="/boucher/compte" roleLabel="Boucher" />
+}
+
+function ButcherSideNav() {
+  const today = useToday()
+  return <SideNav sections={SECTIONS} roleLabel="Boucher" badges={{ '/boucher/messages': today.data?.unread_messages ?? 0 }} />
 }
 
 export function ButcherPage({ children }: { children: ReactNode }) {
   return (
-    <div className="mx-auto w-full max-w-[480px]">
-      <ButcherTopBar />
-      <main className="flex min-h-dvh flex-col gap-4 px-5 pt-3 pb-28 text-lg">{children}</main>
-    </div>
+    <>
+      <ButcherSideNav />
+      <div className="lg:pl-[264px]">
+        <div className="mx-auto w-full max-w-[480px] md:max-w-3xl lg:max-w-5xl">
+          <ButcherTopBar />
+          <main className="flex min-h-dvh flex-col gap-4 px-5 pt-3 pb-28 text-lg md:px-8 lg:pt-10 lg:pb-12">{children}</main>
+        </div>
+      </div>
+    </>
   )
 }

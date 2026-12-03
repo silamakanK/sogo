@@ -7,7 +7,7 @@ import { FormError } from '../../components/FormError'
 import { TextField } from '../../components/TextField'
 
 /** The customer corrects their own name, phone, email and delivery address. */
-export function EditProfile({ user, onDone }: { user: User; onDone: () => void }) {
+export function EditProfile({ user, onDone, large = false }: { user: User; onDone: () => void; large?: boolean }) {
   const queryClient = useQueryClient()
   const [form, setForm] = useState({ name: user.name, phone: user.phone, email: user.email ?? '', address: user.address ?? '' })
   const save = useMutation({
@@ -33,11 +33,11 @@ export function EditProfile({ user, onDone }: { user: User; onDone: () => void }
 
   return (
     <form onSubmit={submit} aria-label="Modifier mes informations" className="flex flex-col gap-4 rounded-2xl bg-white p-4">
-      <h2 className="font-display text-lg font-bold">Modifier mes informations</h2>
-      <TextField label="Nom" autoComplete="name" required {...field('name')} />
-      <TextField label="Téléphone (sert à se connecter)" type="tel" inputMode="tel" autoComplete="tel" required {...field('phone')} />
-      <TextField label="E-mail" type="email" autoComplete="email" {...field('email')} />
-      <TextField label="Adresse de livraison" autoComplete="street-address" {...field('address')} />
+      <h2 className={`font-display font-bold ${large ? 'text-[22px]' : 'text-lg'}`}>Modifier mes informations</h2>
+      <TextField large={large} label="Nom" autoComplete="name" required {...field('name')} />
+      <TextField large={large} label="Téléphone (sert à se connecter)" type="tel" inputMode="tel" autoComplete="tel" required {...field('phone')} />
+      <TextField large={large} label="E-mail" type="email" autoComplete="email" {...field('email')} />
+      <TextField large={large} label={user.role === 'butcher' ? 'Adresse' : 'Adresse de livraison'} autoComplete="street-address" {...field('address')} />
       <FormError message={save.error?.message} />
       <div className="flex gap-3">
         <Button type="button" variant="ghost" className="flex-1" onClick={onDone}>

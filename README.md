@@ -154,7 +154,7 @@ Quand une validation ou une correction fait passer un format **sous** son seuil,
 
 ### WhatsApp (Cloud API de Meta)
 
-- **Opt-in obligatoire** : case à l'inscription, interrupteur dans « Mon compte » (client) et sur l'écran Aujourd'hui (boucher).
+- **Opt-in obligatoire** : case à l'inscription, interrupteur dans « Mon compte » (client et boucher). Tant que les clés ne sont pas configurées, l'interrupteur est grisé avec « Pas encore activé » (route `GET /api/v1/features`).
 - **Client** : un message quand sa commande est validée, refusée, commandée au fournisseur, prête ou annulée.
 - **Boucher** : nouvelles commandes et alertes de stock.
 - **Webhook** `GET/POST /webhooks/whatsapp` (signature `X-Hub-Signature-256` vérifiée) : un message WhatsApp d'un client connu arrive dans son fil de discussion Sogo.
@@ -216,11 +216,16 @@ Pour l'activer :
 
 Pendant une discussion, le boucher touche le bouton commande à gauche du champ de saisie, choisit les sacs ou les bêtes, livraison ou retrait et le créneau, puis envoie. Une carte « Commande créée par le boucher » apparaît en direct chez le client, qui touche **Confirmer** (ou Refuser). La vraie commande est alors créée par `Orders::Create`, aux prix du jour et avec les mêmes vérifications qu'une commande passée depuis le catalogue ; la carte affiche « Confirmée · commande n° … » des deux côtés. Tant que le client n'a pas répondu, le boucher peut retirer sa proposition (`OrderProposals::Create`, `OrderProposals::Answer`).
 
+### Compte du boucher
+
+« Mon compte » (menu, ou initiales en haut à droite) : ses informations (nom, téléphone de connexion, e-mail), **Ma boutique** (nom, adresse, téléphone, SIRET, n° de TVA, TVA 5,5 % ou franchise) imprimée sur les factures et les relevés, WhatsApp, installation de l'application, mot de passe et déconnexion. Les champs de la boutique laissés vides reprennent les variables `SHOP_*`.
+
 ### Navigation
 
 - **Barre du haut** aux couleurs du logo : menu, messages avec le nombre de non lus, initiales du compte.
 - **Menu latéral** : toutes les pages (boucher : Aujourd'hui, Commandes, Stock, Arrivage, Tournée, Argent, Statistiques, Produits, Clients, Messages), le compte et « Se déconnecter » en deux touches.
 - **Barre du bas** : une icône par onglet, la page en cours sur fond rosé.
+- **Tablette et PC** : les listes passent en grille (2 ou 3 colonnes), les fenêtres s'ouvrent au centre de l'écran ; à partir de 1024 px, le menu reste ouvert à gauche et la barre du bas disparaît.
 
 ### Application installable (PWA)
 

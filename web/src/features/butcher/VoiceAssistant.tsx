@@ -90,13 +90,13 @@ function VoiceSheet({ onClose }: { onClose: () => void }) {
   const done = decision.data
 
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-ink/50" onClick={onClose}>
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-ink/50 md:items-center md:p-6" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Parler à Sogo"
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[90dvh] w-full max-w-[480px] flex-col gap-4 overflow-y-auto rounded-t-3xl bg-sand p-6 pb-10 text-lg"
+        className="flex max-h-[90dvh] w-full max-w-[480px] flex-col gap-4 overflow-y-auto rounded-t-3xl bg-sand p-6 pb-10 text-lg md:max-w-[560px] md:rounded-3xl md:pb-6"
       >
         <h2 className="font-display text-2xl font-bold">Parler à Sogo</h2>
 

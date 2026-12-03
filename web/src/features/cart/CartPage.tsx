@@ -54,7 +54,7 @@ export function CartPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col gap-4 px-5 pt-[52px] pb-7">
+    <main className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col gap-4 px-5 pt-[max(env(safe-area-inset-top),20px)] pb-7 md:max-w-2xl md:pt-10">
       <div className="flex items-center gap-3">
         <Link to="/" aria-label="Retour au catalogue" className="flex size-11 items-center justify-center rounded-xl bg-white text-ink">
           <BackIcon />

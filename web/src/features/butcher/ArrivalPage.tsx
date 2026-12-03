@@ -39,6 +39,7 @@ export function ArrivalPage() {
       <p className="text-lg text-muted">Touchez + pour chaque sac reçu.</p>
 
       {stock.isPending && <p className="py-10 text-center text-muted">Chargement…</p>}
+      <div className="grid items-start gap-4 md:grid-cols-2">
       {products.map((product) => (
         <section key={product.id} aria-label={product.name} className="flex flex-col gap-2 rounded-[18px] bg-white p-4">
           <h2 className="text-lg font-bold">{product.name}</h2>
@@ -59,8 +60,9 @@ export function ArrivalPage() {
           ))}
         </section>
       ))}
+      </div>
 
-      <div className="sticky bottom-24 flex flex-col gap-2 bg-sand pt-2">
+      <div className="sticky bottom-24 lg:bottom-4 flex flex-col gap-2 bg-sand pt-2">
         <FormError message={arrival.error?.message} />
         <Button onClick={save} disabled={total === 0 || arrival.isPending} className="h-16 text-lg">
           {total === 0 ? 'Aucun sac ajouté' : `Enregistrer ${total} sac${total > 1 ? 's' : ''}`}

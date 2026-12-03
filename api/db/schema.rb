@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_160001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_090001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -145,6 +145,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_160001) do
     t.index ["user_id", "week_start"], name: "index_settlements_on_user_id_and_week_start", unique: true
     t.index ["user_id"], name: "index_settlements_on_user_id"
     t.check_constraint "status::text = ANY (ARRAY['open'::character varying::text, 'paid'::character varying::text])", name: "settlements_status_check"
+  end
+
+  create_table "shop_settings", force: :cascade do |t|
+    t.string "name"
+    t.string "address"
+    t.string "phone"
+    t.string "siret"
+    t.string "vat_number"
+    t.decimal "vat_rate", precision: 4, scale: 2
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
   end
 
   create_table "stock_movements", force: :cascade do |t|

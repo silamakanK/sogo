@@ -89,7 +89,21 @@ describe('products', () => {
     { id: 6, name: 'Agneau entier', description: null, category: null, sale_type: 'on_order', unit_price_cents: 22_000, active: true, bag_formats: [] },
   ]
 
-  it('updates prices and the alert threshold in euros', async () => {
+  it('shows each product with its formats, prices and stock, and filters them', async () => {
+    vi.stubGlobal('fetch', mockApi({ 'GET /auth/me': { user: butcher }, 'GET /butcher/products': { products } }))
+    renderWithProviders(<AppRoutes />, { route: '/boucher/produits' })
+
+    const chops = await screen.findByRole('article', { name: "Côtes d'agneau" })
+    expect(within(chops).getByRole('list', { name: "Formats de Côtes d'agneau" }).textContent?.replace(/\s/g, ' ')).toContain('10 kg · 125,00 €3 en stock')
+    await userEvent.click(screen.getByRole('button', { name: /Sur commande/ }))
+    expect(screen.queryByRole('article', { name: "Côtes d'agneau" })).not.toBeInTheDocument()
+    expect(screen.getByRole('article', { name: 'Agneau entier' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /Tous/ }))
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Chercher un produit' }), 'cote')
+    expect(screen.queryByRole('article', { name: 'Agneau entier' })).not.toBeInTheDocument()
+  })
+
+  it('edits the formats sold, their prices and the alert threshold in one place', async () => {
     const fetchMock = mockApi({
       'GET /auth/me': { user: butcher },
       'GET /butcher/products': { products },
@@ -98,31 +112,34 @@ describe('products', () => {
     vi.stubGlobal('fetch', fetchMock)
     renderWithProviders(<AppRoutes />, { route: '/boucher/produits' })
 
-    const form = await screen.findByRole('form', { name: "Côtes d'agneau" })
-    expect(within(form).getByLabelText('Prix sac 5 kg')).toHaveValue('65,00')
-    expect(within(form).getByLabelText('Prix sac 20 kg')).toHaveValue('')
-    expect(within(form).getByLabelText("Seuil d'alerte")).toHaveValue('3')
+    await userEvent.click(await screen.findByRole('button', { name: "Modifier Côtes d'agneau" }))
+    const editor = screen.getByRole('dialog', { name: "Modifier Côtes d'agneau" })
+    expect(within(editor).getByRole('switch', { name: 'Je vends le sac de 20 kg' })).toHaveAttribute('aria-checked', 'false')
+    expect(within(editor).getByLabelText('Prix du sac de 20 kg')).toBeDisabled()
 
-    const price = within(form).getByLabelText('Prix sac 10 kg')
+    const price = within(editor).getByLabelText('Prix du sac de 10 kg')
     await userEvent.clear(price)
     await userEvent.type(price, '130,50')
-    await userEvent.click(within(form).getByRole('button', { name: 'Enregistrer' }))
+    await userEvent.click(within(editor).getByRole('button', { name: "Monter le seuil d'alerte" }))
+    await userEvent.click(within(editor).getByRole('button', { name: 'Enregistrer' }))
 
-    expect(await within(form).findByText('Enregistré')).toBeInTheDocument()
+    expect(await screen.findByText("Côtes d'agneau enregistré")).toBeInTheDocument()
     const patch = fetchMock.mock.calls.find(([, init]) => init?.method === 'PATCH')!
     expect(body(patch).product).toEqual({
+      name: "Côtes d'agneau", category: 'Agneau',
       formats: [{ weight_kg: 5, price_cents: 6_500 }, { weight_kg: 10, price_cents: 13_050 }, { weight_kg: 20, price_cents: '' }],
-      alert_threshold: 3,
+      alert_threshold: 4,
     })
   })
 
-  it('rejects a price that is not a number', async () => {
+  it('asks for the price of a format that is switched on', async () => {
     vi.stubGlobal('fetch', mockApi({ 'GET /auth/me': { user: butcher }, 'GET /butcher/products': { products } }))
     renderWithProviders(<AppRoutes />, { route: '/boucher/produits' })
-    const form = await screen.findByRole('form', { name: "Côtes d'agneau" })
-    await userEvent.type(within(form).getByLabelText('Prix sac 20 kg'), 'abc')
-    await userEvent.click(within(form).getByRole('button', { name: 'Enregistrer' }))
-    expect(within(form).getByRole('alert')).toHaveTextContent('Prix du sac de 20 kg invalide')
+    await userEvent.click(await screen.findByRole('button', { name: "Modifier Côtes d'agneau" }))
+    const editor = screen.getByRole('dialog', { name: "Modifier Côtes d'agneau" })
+    await userEvent.click(within(editor).getByRole('switch', { name: 'Je vends le sac de 20 kg' }))
+    await userEvent.click(within(editor).getByRole('button', { name: 'Enregistrer' }))
+    expect(within(editor).getByRole('alert')).toHaveTextContent('Indiquez le prix du sac de 20 kg')
   })
 
   it('creates a whole animal sold on order', async () => {
@@ -135,11 +152,11 @@ describe('products', () => {
     renderWithProviders(<AppRoutes />, { route: '/boucher/produits' })
 
     await userEvent.click(await screen.findByRole('button', { name: '+ Nouveau produit' }))
-    const form = screen.getByRole('form', { name: 'Nouveau produit' })
-    await userEvent.click(within(form).getByRole('radio', { name: 'Sur commande' }))
-    await userEvent.type(within(form).getByLabelText('Nom'), 'Chevreau entier')
-    await userEvent.type(within(form).getByLabelText('Prix de la bête'), '180')
-    await userEvent.click(within(form).getByRole('button', { name: 'Créer le produit' }))
+    const editor = screen.getByRole('dialog', { name: 'Nouveau produit' })
+    await userEvent.click(within(editor).getByRole('radio', { name: 'Bête entière sur commande' }))
+    await userEvent.type(within(editor).getByLabelText('Nom'), 'Chevreau entier')
+    await userEvent.type(within(editor).getByLabelText('Prix de la bête'), '180')
+    await userEvent.click(within(editor).getByRole('button', { name: 'Créer le produit' }))
 
     const post = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')!
     expect(body(post).product).toEqual({ name: 'Chevreau entier', sale_type: 'on_order', unit_price_cents: 18_000 })

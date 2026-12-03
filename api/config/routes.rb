@@ -32,12 +32,14 @@ Rails.application.routes.draw do
       end
       patch "me", to: "me/profiles#update"
       patch "me/password", to: "me/passwords#update"
+      get "features", to: "features#show"
       post "order_proposals/:id/answer", to: "order_proposals#answer", as: :order_proposal_answer
       get "settlements/:id/statement", to: "settlements#statement", as: :settlement_statement
 
       namespace :butcher do
         resource :today, only: :show, controller: :today
         resource :stats, only: :show
+        resource :shop, only: %i[show update]
         resources :orders, only: %i[index show] do
           patch :transition, on: :member
         end

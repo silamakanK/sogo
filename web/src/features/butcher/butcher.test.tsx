@@ -60,27 +60,50 @@ describe("butcher's day", () => {
     expect(screen.getByRole('navigation', { name: 'Navigation boucher' })).toBeInTheDocument()
   })
 
-  it('signs out after a second tap', async () => {
-    vi.stubGlobal('fetch', mockApi({ 'GET /auth/me': { user: butcher }, 'GET /butcher/today': today }))
-    renderWithProviders(<AppRoutes />, { route: '/boucher' })
+  it('signs out from his account page in one tap', async () => {
+    vi.stubGlobal('fetch', mockApi({
+      'GET /auth/me': { user: butcher }, 'GET /butcher/today': today,
+      'GET /butcher/shop': { shop: { name: null, address: null, phone: null, siret: null, vat_number: null, vat_rate: null, effective_vat_rate: '5.5' } },
+    }))
+    renderWithProviders(<AppRoutes />, { route: '/boucher/compte' })
 
-    expect(await screen.findByText('Connecté : Moussa Diallo')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }))
-    expect(localStorage.getItem('sogo.token')).toBe('jwt')
-    await userEvent.click(screen.getByRole('button', { name: 'Toucher encore pour se déconnecter' }))
+    expect(await screen.findByRole('heading', { name: 'Mon compte' })).toBeInTheDocument()
+    await userEvent.click(within(screen.getByRole('region', { name: 'Sécurité' })).getByRole('button', { name: 'Se déconnecter' }))
 
     expect(await screen.findByRole('heading', { name: 'Bienvenue' })).toBeInTheDocument()
     expect(localStorage.getItem('sogo.token')).toBeNull()
+  })
+
+  it('fills the shop details printed on invoices', async () => {
+    const fetchMock = mockApi({
+      'GET /auth/me': { user: butcher }, 'GET /butcher/today': today,
+      'GET /butcher/shop': { shop: { name: null, address: null, phone: null, siret: null, vat_number: null, vat_rate: null, effective_vat_rate: '5.5' } },
+      'PATCH /butcher/shop': (init?: RequestInit) =>
+        jsonResponse({ shop: { name: 'Boucherie Diallo', address: null, phone: null, siret: null, vat_number: null, vat_rate: '0.0', effective_vat_rate: '0.0', ...JSON.parse(String(init?.body)).shop } }),
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    renderWithProviders(<AppRoutes />, { route: '/boucher/compte' })
+
+    const form = await screen.findByRole('form', { name: 'Ma boutique' })
+    await userEvent.type(within(form).getByLabelText('Nom de la boutique'), 'Boucherie Diallo')
+    await userEvent.click(within(form).getByRole('radio', { name: 'Pas de TVA' }))
+    expect(within(form).getByText(/article 293 B du CGI/)).toBeInTheDocument()
+    await userEvent.click(within(form).getByRole('button', { name: 'Enregistrer la boutique' }))
+
+    expect(await within(form).findByText('Boutique enregistrée')).toBeInTheDocument()
+    const patch = fetchMock.mock.calls.find(([, init]) => init?.method === 'PATCH')!
+    expect(JSON.parse(String(patch[1]?.body))).toEqual({ shop: { name: 'Boucherie Diallo', vat_rate: '0.0' } })
   })
 
   it('changes the password and keeps the butcher signed in with the new token', async () => {
     const fetchMock = mockApi({
       'GET /auth/me': { user: butcher },
       'GET /butcher/today': today,
+      'GET /butcher/shop': { shop: { name: null, address: null, phone: null, siret: null, vat_number: null, vat_rate: null, effective_vat_rate: '5.5' } },
       'PATCH /me/password': { token: 'new-jwt', user: butcher },
     })
     vi.stubGlobal('fetch', fetchMock)
-    renderWithProviders(<AppRoutes />, { route: '/boucher' })
+    renderWithProviders(<AppRoutes />, { route: '/boucher/compte' })
 
     await userEvent.click(await screen.findByRole('button', { name: 'Changer mon mot de passe' }))
     const form = screen.getByRole('form', { name: 'Changer mon mot de passe' })

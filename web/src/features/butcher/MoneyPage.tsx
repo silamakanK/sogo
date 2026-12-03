@@ -45,6 +45,7 @@ export function MoneyPage() {
       <FormError message={pay.error?.message} />
 
       {data && data.open.length > 0 && <h2 className="text-lg font-bold">À encaisser ce week-end</h2>}
+      <div className="grid gap-3 lg:grid-cols-2">
       {data?.open.map((s) => (
         <div key={s.id} className="flex items-center gap-3 rounded-[18px] bg-white p-4">
           <div className="flex-1">
@@ -67,11 +68,13 @@ export function MoneyPage() {
           </div>
         </div>
       ))}
+      </div>
       {data && data.open.length === 0 && (
         <p className="rounded-2xl bg-white p-5 text-center text-lg text-muted">Aucun restaurant ne vous doit d'argent.</p>
       )}
 
       {data && data.paid.length > 0 && <h2 className="text-lg font-bold">Déjà encaissé</h2>}
+      <div className="grid gap-3 lg:grid-cols-2">
       {data?.paid.map((s) => (
         <div key={s.id} className="flex items-center gap-3 rounded-[18px] bg-white/60 p-4">
           <span className="flex size-10 items-center justify-center rounded-full bg-[#DCEBE2] text-success" aria-hidden="true">
@@ -88,6 +91,7 @@ export function MoneyPage() {
           </div>
         </div>
       ))}
+      </div>
       {!history && (
         <button type="button" onClick={() => setHistory(true)} className="h-12 text-lg font-semibold text-brand">
           Voir les semaines passées

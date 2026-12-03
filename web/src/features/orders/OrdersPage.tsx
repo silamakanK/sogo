@@ -48,9 +48,11 @@ export function OrdersPage() {
           </div>
         )}
 
-        {active.map((order) => (
-          <ActiveOrderCard key={order.id} order={order} />
-        ))}
+        <div className="grid items-start gap-4 md:grid-cols-2">
+          {active.map((order) => (
+            <ActiveOrderCard key={order.id} order={order} />
+          ))}
+        </div>
 
         {user?.client_type === 'restaurant' && <BalanceCard />}
 

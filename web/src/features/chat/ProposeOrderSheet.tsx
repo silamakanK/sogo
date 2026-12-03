@@ -69,13 +69,13 @@ export function ProposeOrderSheet({ conversationId, clientAddress, onClose }: {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center">
+    <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center md:p-6">
       <div onClick={onClose} className="absolute inset-0 animate-[sogo-fade_200ms_ease-out] bg-[#1E1916]/50" />
       <section
         role="dialog"
         aria-modal="true"
         aria-labelledby="propose-title"
-        className="relative flex max-h-[90dvh] w-full max-w-[480px] animate-[sogo-sheet-up_220ms_ease-out] flex-col rounded-t-[28px] bg-sand text-lg shadow-2xl"
+        className="relative flex max-h-[90dvh] w-full max-w-[480px] animate-[sogo-sheet-up_220ms_ease-out] flex-col rounded-t-[28px] bg-sand md:rounded-[28px] text-lg shadow-2xl"
       >
         <div className="flex items-center gap-3 px-5 pt-4 pb-2">
           <h2 id="propose-title" className="flex-1 font-display text-[24px] font-bold">Préparer une commande</h2>

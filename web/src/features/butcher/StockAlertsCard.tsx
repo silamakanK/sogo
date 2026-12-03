@@ -50,13 +50,13 @@ function AlertsSheet({ alerts, onClose }: { alerts: StockAlert[]; onClose: () =>
   const sorted = [...alerts].sort((a, b) => a.stock_quantity - b.stock_quantity)
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center">
+    <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center md:p-6">
       <div onClick={onClose} className="absolute inset-0 animate-[sogo-fade_200ms_ease-out] bg-[#1E1916]/50" />
       <section
         role="dialog"
         aria-modal="true"
         aria-labelledby="alerts-title"
-        className="relative flex max-h-[80dvh] w-full max-w-[480px] animate-[sogo-sheet-up_220ms_ease-out] flex-col rounded-t-[28px] bg-sand pb-[max(env(safe-area-inset-bottom),16px)] shadow-2xl"
+        className="relative flex max-h-[80dvh] w-full max-w-[480px] animate-[sogo-sheet-up_220ms_ease-out] flex-col rounded-t-[28px] bg-sand md:rounded-[28px] pb-[max(env(safe-area-inset-bottom),16px)] shadow-2xl"
       >
         <div className="mx-auto mt-2.5 h-1.5 w-12 rounded-full bg-line" aria-hidden="true" />
         <div className="flex items-center gap-3 px-5 pt-3 pb-2">

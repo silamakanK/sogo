@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { Button } from '../../components/Button'
-import { EditIcon } from '../../components/icons/nav'
+import { EditIcon, LogoutIcon } from '../../components/icons/nav'
 import { ClientPage } from '../../layouts/ClientLayout'
 import { useAuth } from '../auth/AuthContext'
 import { InstallApp } from '../pwa/InstallApp'
@@ -50,10 +49,18 @@ export function AccountPage() {
         )}
         <WhatsappToggle label="Être prévenu sur WhatsApp quand ma commande avance" />
         <InstallApp />
-        <ChangePassword />
-        <Button variant="ghost" onClick={signOut}>
-          Se déconnecter
-        </Button>
+        <section className="flex flex-col gap-3 rounded-2xl bg-white p-4" aria-labelledby="security-title">
+          <h2 id="security-title" className="text-lg font-semibold">Sécurité</h2>
+          <ChangePassword />
+          <button
+            type="button"
+            onClick={signOut}
+            className="flex h-14 items-center justify-center gap-2 rounded-[14px] border-2 border-brand bg-white text-[17px] font-semibold text-brand transition hover:-translate-y-0.5 hover:bg-[#FBEDEA] active:translate-y-0 active:scale-[0.98]"
+          >
+            <LogoutIcon />
+            Se déconnecter
+          </button>
+        </section>
         <PhotoCredits />
       </div>
     </ClientPage>

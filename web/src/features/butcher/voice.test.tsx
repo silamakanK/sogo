@@ -106,10 +106,12 @@ describe('WhatsApp opt-in', () => {
     const fetchMock = mockApi({
       'GET /auth/me': { user: butcher },
       'GET /butcher/today': today,
+      'GET /features': { whatsapp: true, voice: true, google: false },
+      'GET /butcher/shop': { shop: {} },
       'PATCH /me': () => jsonResponse({ user: { ...butcher, whatsapp_opt_in: true } }),
     })
     vi.stubGlobal('fetch', fetchMock)
-    renderWithProviders(<AppRoutes />, { route: '/boucher' })
+    renderWithProviders(<AppRoutes />, { route: '/boucher/compte' })
 
     const toggle = await screen.findByRole('switch', { name: 'Nouvelles commandes et alertes sur WhatsApp' })
     expect(toggle).toHaveAttribute('aria-checked', 'false')
@@ -119,4 +121,16 @@ describe('WhatsApp opt-in', () => {
     expect(JSON.parse(String(patch[1]!.body))).toEqual({ user: { whatsapp_opt_in: true } })
     expect(await screen.findByRole('switch', { name: 'Nouvelles commandes et alertes sur WhatsApp' })).toHaveAttribute('aria-checked', 'true')
   })
+  it('says WhatsApp is not switched on yet instead of a switch that does nothing', async () => {
+    vi.stubGlobal('fetch', mockApi({
+      'GET /auth/me': { user: butcher },
+      'GET /butcher/today': today,
+      'GET /features': { whatsapp: false, voice: true, google: false },
+      'GET /butcher/shop': { shop: {} },
+    }))
+    renderWithProviders(<AppRoutes />, { route: '/boucher/compte' })
+    expect(await screen.findByText(/Pas encore activé/)).toBeInTheDocument()
+    expect(screen.getByRole('switch', { name: 'Nouvelles commandes et alertes sur WhatsApp' })).toBeDisabled()
+  })
+
 })

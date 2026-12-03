@@ -29,7 +29,7 @@ describe('top bar and menu', () => {
     expect(await screen.findByRole('link', { name: 'Messages, 3 non lus' })).toHaveAttribute('href', '/boucher/messages')
     await userEvent.click(screen.getByRole('button', { name: 'Ouvrir le menu' }))
     const menu = screen.getByRole('dialog', { name: 'Menu' })
-    for (const page of ["Aujourd'hui", 'Commandes', 'Stock', 'Arrivage', 'Tournée', 'Argent', 'Statistiques', 'Produits', 'Clients', 'Messages']) {
+    for (const page of ["Aujourd'hui", 'Commandes', 'Stock', 'Arrivage', 'Tournée', 'Argent', 'Statistiques', 'Produits', 'Clients', 'Messages', 'Mon compte']) {
       expect(within(menu).getByRole('link', { name: page })).toBeInTheDocument()
     }
     expect(within(menu).getByRole('link', { name: "Aujourd'hui" })).toHaveAttribute('aria-current', 'page')
@@ -39,14 +39,12 @@ describe('top bar and menu', () => {
     expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument()
   })
 
-  it('signs out from the menu with a second tap', async () => {
+  it('signs out from the menu in one tap', async () => {
     vi.stubGlobal('fetch', mockApi({ 'GET /auth/me': { user: butcher }, 'GET /butcher/today': today }))
     renderWithProviders(<AppRoutes />, { route: '/boucher' })
     await userEvent.click(await screen.findByRole('button', { name: 'Ouvrir le menu' }))
     const menu = screen.getByRole('dialog', { name: 'Menu' })
     await userEvent.click(within(menu).getByRole('button', { name: 'Se déconnecter' }))
-    expect(localStorage.getItem('sogo.token')).toBe('jwt')
-    await userEvent.click(within(menu).getByRole('button', { name: 'Toucher encore pour se déconnecter' }))
     expect(await screen.findByRole('heading', { name: 'Bienvenue' })).toBeInTheDocument()
   })
 

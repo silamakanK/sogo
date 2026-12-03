@@ -16,6 +16,7 @@ export function ButcherMessagesPage() {
       {conversations.isSuccess && conversations.data.length === 0 && (
         <p className="rounded-2xl bg-white p-5 text-center text-lg text-muted">Aucun message pour l'instant.</p>
       )}
+      <div className="grid gap-3 md:grid-cols-2">
       {conversations.data?.map((c) => (
         <Link
           key={c.id}
@@ -34,6 +35,7 @@ export function ButcherMessagesPage() {
           )}
         </Link>
       ))}
+      </div>
     </ButcherPage>
   )
 }

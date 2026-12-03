@@ -54,14 +54,16 @@ export function ButcherOrdersPage() {
         <p className="rounded-2xl bg-white p-5 text-center text-muted">Aucune commande ici.</p>
       )}
 
-      {orders.data?.map((order) => (
-        <OrderCard
-          key={order.id}
-          order={order}
-          busy={transition.isPending && transition.variables?.orderId === order.id}
-          onEvent={(event) => transition.mutate({ orderId: order.id, event })}
-        />
-      ))}
+      <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {orders.data?.map((order) => (
+          <OrderCard
+            key={order.id}
+            order={order}
+            busy={transition.isPending && transition.variables?.orderId === order.id}
+            onEvent={(event) => transition.mutate({ orderId: order.id, event })}
+          />
+        ))}
+      </div>
     </ButcherPage>
   )
 }

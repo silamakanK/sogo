@@ -34,7 +34,7 @@ export function RoutePage() {
       {route.isError && <FormError message={route.error.message} />}
       <FormError message={transition.error?.message} />
 
-      <ol className="flex flex-col gap-3">
+      <ol className="grid items-start gap-3 md:grid-cols-2">
         {orders.map((order, index) => {
           const cash = order.customer.client_type !== 'restaurant'
           const isReady = order.status === 'ready'

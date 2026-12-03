@@ -85,10 +85,12 @@ export function CatalogPage() {
             {products.error.message}
           </p>
         )}
-        {visibleStock.map((product) => (
-          <ProductCard key={product.id} product={product} />
-        ))}
-        {visibleOnOrder.length > 0 && <OnOrderCard products={visibleOnOrder} />}
+        <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {visibleStock.map((product) => (
+            <ProductCard key={product.id} product={product} />
+          ))}
+          {visibleOnOrder.length > 0 && <OnOrderCard products={visibleOnOrder} />}
+        </div>
         {products.isSuccess && visibleStock.length === 0 && visibleOnOrder.length === 0 && (
           <p className="py-10 text-center text-muted">Aucun produit ne correspond.</p>
         )}
@@ -97,7 +99,7 @@ export function CatalogPage() {
       {hasCart && (
         <Link
           to="/panier"
-          className="fixed inset-x-5 bottom-[92px] z-10 mx-auto flex h-14 max-w-[390px] items-center justify-between rounded-2xl bg-brand px-5 font-semibold text-white no-underline shadow-lg hover:bg-brand-dark hover:text-white"
+          className="fixed inset-x-5 bottom-[92px] z-10 mx-auto flex h-14 max-w-[390px] items-center justify-between rounded-2xl bg-brand px-5 font-semibold text-white no-underline shadow-lg transition hover:-translate-y-0.5 hover:bg-brand-dark hover:text-white md:max-w-[460px] lg:bottom-6 lg:left-[264px]"
         >
           <span>Voir le panier · {countLabel(totals)}</span>
           <span>{formatCents(totals.cents)}</span>

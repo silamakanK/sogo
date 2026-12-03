@@ -15,18 +15,15 @@ module Invoices
     SAND = "F6EFE4".freeze
     MONTHS = %w[janvier février mars avril mai juin juillet août septembre octobre novembre décembre].freeze
 
+    # Edited by the butcher in "Mon compte" (ShopSetting), else the SHOP_* variables.
     def self.shop
-      {
-        name: ENV["SHOP_NAME"].presence || "Sogo",
-        address: ENV["SHOP_ADDRESS"].presence,
-        phone: ENV["SHOP_PHONE"].presence,
-        siret: ENV["SHOP_SIRET"].presence,
-        vat_number: ENV["SHOP_VAT_NUMBER"].presence
-      }
+      settings = ShopSetting.current
+      { name: settings.name_or_default, address: settings.address_or_default, phone: settings.phone_or_default,
+        siret: settings.siret_or_default, vat_number: settings.vat_number_or_default }
     end
 
-    # Meat is sold at the reduced French VAT rate (5.5 %). VAT_RATE=0 for a business exempt from VAT.
-    def self.vat_rate = BigDecimal(ENV["VAT_RATE"].presence || "5.5")
+    # Meat is sold at the reduced French VAT rate (5.5 %); 0 for a business exempt from VAT.
+    def self.vat_rate = ShopSetting.current.vat_rate_or_default
 
     def render = build.render
 

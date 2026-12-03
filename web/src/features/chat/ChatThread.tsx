@@ -102,7 +102,7 @@ export function ChatThread({ conversationId, title, subtitle, backTo, large = fa
 
   return (
     <main
-      className="fixed inset-x-0 top-0 mx-auto flex w-full max-w-[480px] flex-col bg-sand"
+      className="fixed inset-x-0 top-0 mx-auto flex w-full max-w-[480px] flex-col bg-sand md:max-w-3xl md:border-x md:border-[#E2D6C6]"
       style={{ height: viewport.height || '100dvh', transform: viewport.top ? `translateY(${viewport.top}px)` : undefined }}
     >
       <header className="flex shrink-0 items-center gap-3 border-b border-[#E2D6C6] bg-sand px-4 pt-[max(env(safe-area-inset-top),12px)] pb-3">

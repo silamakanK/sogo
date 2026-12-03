@@ -37,9 +37,11 @@ export function CustomersPage() {
       </button>
       {creating && <NewCustomerForm onDone={() => setCreating(false)} />}
       {customers.isError && <FormError message={customers.error.message} />}
-      {customers.data?.map((customer) => (
-        <CustomerCard key={customer.id} customer={customer} />
-      ))}
+      <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {customers.data?.map((customer) => (
+          <CustomerCard key={customer.id} customer={customer} />
+        ))}
+      </div>
       {customers.isSuccess && customers.data.length === 0 && (
         <p className="rounded-2xl bg-white p-5 text-center text-lg text-muted">Aucun client trouvé.</p>
       )}

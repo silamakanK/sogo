@@ -2,11 +2,6 @@ import { Link } from 'react-router-dom'
 import { FormError } from '../../components/FormError'
 import { ButcherPage } from '../../layouts/ButcherLayout'
 import { formatCents } from '../../lib/money'
-import { ChangePassword } from '../account/ChangePassword'
-import { WhatsappToggle } from '../account/WhatsappToggle'
-import { useAuth } from '../auth/AuthContext'
-import { InstallApp } from '../pwa/InstallApp'
-import { ConfirmButton } from './ConfirmButton'
 import { useToday } from './api'
 import { StockAlertsCard } from './StockAlertsCard'
 import { VoiceAssistant } from './VoiceAssistant'
@@ -33,6 +28,7 @@ export function TodayPage() {
 
       {today.isError && <FormError message={today.error.message} />}
 
+      <div className="grid gap-4 md:grid-cols-3">
       <Tile
         to="/boucher/commandes"
         count={data?.to_prepare.count}
@@ -66,6 +62,9 @@ export function TodayPage() {
         title="À encaisser"
         detail={data ? `Restaurants : ${formatCents(data.to_collect.amount_cents)}` : '…'}
       />
+      </div>
+
+      <div className="grid items-start gap-4 md:grid-cols-2">
 
       <Link
         to="/boucher/messages"
@@ -82,10 +81,9 @@ export function TodayPage() {
       </Link>
 
       {data && <StockAlertsCard alerts={data.alerts} />}
+      </div>
 
       <VoiceAssistant />
-      <WhatsappToggle label="Nouvelles commandes et alertes sur WhatsApp" large />
-      <SignOut />
     </ButcherPage>
   )
 }
@@ -107,19 +105,5 @@ function Tile({ to, count, color, title, detail }: {
         <span className="block text-lg text-muted">{detail}</span>
       </span>
     </Link>
-  )
-}
-
-function SignOut() {
-  const { user, signOut } = useAuth()
-  return (
-    <section className="mt-2 flex flex-col gap-2 border-t border-[#E2D6C6] pt-4">
-      {user && <p className="text-lg text-muted">Connecté : {user.name}</p>}
-      <InstallApp large />
-      <ChangePassword large />
-      <div className="flex">
-        <ConfirmButton label="Se déconnecter" confirmLabel="Toucher encore pour se déconnecter" onConfirm={signOut} />
-      </div>
-    </section>
   )
 }

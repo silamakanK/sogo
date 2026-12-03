@@ -6,7 +6,7 @@ import { CartProvider } from '../features/cart/CartProvider'
 import { LiveProvider } from '../features/live/LiveProvider'
 import { Notices } from '../features/live/Notices'
 import { AccountIcon, CatalogIcon, MessagesIcon, OrdersIcon, StockIcon } from '../components/icons/nav'
-import { BottomTabs, TopBar, type NavItem, type NavSection } from './AppNav'
+import { BottomTabs, SideNav, TopBar, type NavItem, type NavSection } from './AppNav'
 
 const TABS: NavItem[] = [
   { to: '/', label: 'Catalogue', icon: <CatalogIcon />, end: true },
@@ -62,11 +62,14 @@ export function ClientPage({ children, bottomSpace = 78 }: { children: ReactNode
   const { user } = useAuth()
   return (
     <>
-      <div className="mx-auto w-full max-w-[430px]">
-        <TopBar sections={SECTIONS} messagesTo="/messages" accountTo="/compte" roleLabel={roleLabel(user?.client_type)} />
-        <main className="flex min-h-dvh flex-col" style={{ paddingBottom: bottomSpace + 16 }}>
-          {children}
-        </main>
+      <SideNav sections={SECTIONS} roleLabel={roleLabel(user?.client_type)} />
+      <div className="lg:pl-[264px]">
+        <div className="mx-auto w-full max-w-[430px] md:max-w-3xl lg:max-w-6xl">
+          <TopBar sections={SECTIONS} messagesTo="/messages" accountTo="/compte" roleLabel={roleLabel(user?.client_type)} />
+          <main className="flex min-h-dvh flex-col md:px-3 lg:pt-8 lg:!pb-12" style={{ paddingBottom: bottomSpace + 16 }}>
+            {children}
+          </main>
+        </div>
       </div>
       <ClientTabs />
     </>
